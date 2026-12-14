@@ -1,0 +1,133 @@
+---
+title: "Why changing directories is not enough to separate Codex sessions"
+description: "Use two public harness-launcher profiles to inspect Codex routing without logging in, then trace which configuration, tools, and session state are actually separate."
+publishDate: 2026-12-14
+category: "Dev Tools & Environment"
+tags: ["Codex", "CLI", "MCP"]
+draft: false
+source: "original"
+---
+
+## 시작하며 — The directory is not the session home
+
+Open two terminals. In one, change into a personal checkout; in the other, change into a platform checkout. Starting the same `codex` command in both gives it two different working directories, but `cd` does not give it two different homes. Unless something else changes the home, both starts still share the same user-level configuration and local state namespace.
+
+That does not mean Codex ignores the directory. In a trusted project, [Codex can load project-local `.codex/config.toml` layers](https://developers.openai.com/codex/config-basic/#configuration-precedence). The starting directory also matters for working with files and finding relevant instructions. What it does **not** do by itself is select a different user config or create a separate session store.
+
+The distinction matters when picking up a conversation from the wrong project or exposing a tool that is useful in one context but unnecessary in another. In both cases, the location of the checkout is only part of the answer.
+
+| Boundary | Question to ask | What `cd` alone changes |
+| --- | --- | --- |
+| Working directory | Where does the process start looking for relative paths? | The starting location, not the set of files it can access. |
+| Configuration | Which defaults, instructions, and project overrides are loaded? | The relevant project layers can change; the user config does not move. |
+| MCP (Model Context Protocol) | Which external tools can this session see? | Directory-sensitive config may affect the list, but it does not reset user-level MCP definitions. |
+| Session state | Where does the client keep or look up local conversation state? | It does not create a separate store. A directory-filtered picker is not a separate store. |
+| Authority | What may the process, its tools, or its login actually access? | Nothing by itself. Check sandbox settings, permissions, and credentials separately. |
+
+## Inspect routing with two public profiles
+
+The public demo's [personal profile](https://github.com/kilhyeonjun/harness-launcher-demo/blob/a88315c13e0590b08c18d558a3ee3e3474c2468e/profiles/personal/config/launcher.env) and [platform profile](https://github.com/kilhyeonjun/harness-launcher-demo/blob/a88315c13e0590b08c18d558a3ee3e3474c2468e/profiles/platform/config/launcher.env) each declare a name and a unique command prefix. They do not ship MCP servers, auth stores, or histories. That is enough to test selection, not enough to claim that a live session or tool has been exercised.
+
+Use a macOS terminal with Git and the [Homebrew-installed launcher](https://github.com/kilhyeonjun/harness-launcher/tree/v0.82.7) on `PATH`. The launcher reference here is `0.82.7`. The check needs neither a Codex binary nor a Codex login.
+
+Registration [sources `config/launcher.env` as shell code](https://github.com/kilhyeonjun/harness-launcher/blob/v0.82.7/bin/harness-profile#L122-L133), so read both linked files before running it; a temporary home is not a sandbox. The snippet checks out that exact demo revision rather than registering whatever happens to be on the default branch when you run it.
+
+Run this block in Bash. It keeps the existing installation on the command search path but starts its child shell without inherited tokens, launcher overrides, or `CODEX_HOME`. Both registrations and the fresh clone live under a temporary directory, which is removed when the subshell exits.
+
+```bash
+(
+  set -eu
+  profile_bin=$(command -v harness-profile)
+  auto_bin=$(command -v harness-auto)
+
+  env -i PATH="$(dirname "$profile_bin"):$(dirname "$auto_bin"):/usr/bin:/bin" \
+    /bin/bash -s <<'DEMO'
+set -eu
+scratch=$(mktemp -d)
+trap 'rm -rf -- "$scratch"' EXIT
+
+export HOME="$scratch/home"
+export XDG_CONFIG_HOME="$scratch/config"
+mkdir -p "$HOME" "$XDG_CONFIG_HOME"
+
+revision=a88315c13e0590b08c18d558a3ee3e3474c2468e
+git clone --quiet --no-checkout \
+  https://github.com/kilhyeonjun/harness-launcher-demo.git "$scratch/demo"
+git -C "$scratch/demo" checkout --quiet --detach "$revision"
+
+cd "$scratch/demo/profiles/personal"
+harness-profile register "$PWD"
+harness-auto --explain codex
+
+cd "$scratch/demo/profiles/platform"
+harness-profile register "$PWD"
+harness-auto --explain codex
+DEMO
+)
+```
+
+Compare the two JSON records from `harness-auto`, not the registration messages:
+
+| Working directory relative to the clone | `profile` to check | `harness_root` and `work_root` to check |
+| --- | --- | --- |
+| `profiles/personal` | `demo_personal` | Both identify the personal profile directory. |
+| `profiles/platform` | `demo_platform` | Both identify the platform profile directory. |
+
+Compare canonical paths, not the spelling of the temporary directory. Here `harness_root` and `work_root` coincide because each command runs at the root of its profile. From a nested directory inside a registered profile they can differ: `work_root` describes the current directory, while `harness_root` identifies the selected registration. The clone root itself belongs to neither profile; neither profile is its ancestor.
+
+The [resolver](https://github.com/kilhyeonjun/harness-launcher/blob/v0.82.7/bin/harness_profile_resolver.py#L50-L72) matches the current canonical path against registered roots and chooses the deepest unique match. It rejects unmatched or equally specific matches. The [`--explain` branch](https://github.com/kilhyeonjun/harness-launcher/blob/v0.82.7/bin/harness_auto.py#L95-L121) reports that decision and returns before invoking the launcher. That is why the demo can answer “which profile would this directory select?” without an agent process, model request, or MCP call. The clone fetch is the network step in the recipe.
+
+If a record is missing or points at the wrong root, stop at routing.
+Check that registration succeeded, that both commands ran in the same
+temporary environment, and that the working directory is inside the intended
+profile. Starting Codex will not fix a bad registration.
+
+## What would change in a native Codex launch?
+
+Selection and runtime preparation are different steps. In the normal
+project-scoped layout, the [Codex preparation script](https://github.com/kilhyeonjun/harness-launcher/blob/v0.82.7/bin/codex-home-prepare.sh)
+builds a `CODEX_HOME` under `.harness/codex` in the active Git workspace.
+For an isolated launch, check the session root rather than the original
+checkout. Release mode instead uses `runtime/codex` in the session record.
+The [generated layout](https://github.com/kilhyeonjun/harness-launcher/blob/v0.82.7/docs/codex-integration.md#generated-layout)
+distinguishes generated configuration from native session state.
+This is the part that an ordinary `cd` does not do.
+
+- **Configuration:** The launcher prepares `config.toml` and instruction adapters for the selected project. Treat the generated home as an output, not the place to maintain project defaults.
+- **MCP:** The launcher [reads committed and local project definitions](https://github.com/kilhyeonjun/harness-launcher/blob/v0.82.7/docs/codex-integration.md#mcp-translation), rejects duplicate names, and translates the selected definitions into Codex configuration. Global MCP import is opt-in; the [surface manifest](https://github.com/kilhyeonjun/harness-launcher/blob/v0.82.7/docs/codex-surface.md) can further constrain what is exposed. Keep machine-local overlays and credentials out of the repository.
+- **Session state:** Native history and sessions in the project-scoped home have a different storage namespace from another project's home. That is separation between profiles, not a promise that every invocation within a profile starts with a brand-new store.
+- **Authentication:** The managed home can link back to the active native Codex login. Separate state locations therefore do not imply separate accounts, credentials, or quotas.
+
+The walkthrough does not create either runtime home, test a resume, prove an
+effective MCP tool list, or validate an account boundary. For your own configured
+profiles, use disposable repositories and non-sensitive prompts, then check
+these separately:
+
+1. **Routing:** Run `--explain` first and compare the selected root against the
+   intended configuration source.
+2. **Tool exposure:** Inspect the effective tool list in a fresh session. Check
+   that the intended tools are present **and** that tools meant for the other
+   profile are absent. There is no need to invoke a tool to check its visibility.
+3. **Resume scope:** Use a throwaway conversation with a recognizable title.
+   Check where the client offers it for resumption. If your requirement is
+   separate storage, confirm the effective home paths as well; UI filtering
+   alone does not establish that boundary.
+
+Share only sanitized paths or tool names when comparing notes, not transcripts,
+auth files, environment dumps, or generated configuration.
+
+## When a single CLI setup is enough
+
+| Approach | What you gain | What you still own |
+| --- | --- | --- |
+| One native Codex setup with trusted project config | Fewer moving parts; project-level settings can vary without a launcher registry. | User state remains shared unless you change the home. Audit global defaults and tools. |
+| One native Codex binary with manually selected homes | Separate local state without adding a launcher. | Choose the right home at every entry point and maintain its config and login behavior. |
+| Registered launcher profiles | Reusable directory-to-profile routing, an inspectable decision, and generated per-project runtime configuration. | Maintain registrations, trust the sourced project config, and check launcher and CLI behavior when upgrading. |
+
+I'd start with native project config if the difference is a few preferences. If the wrong MCP catalog or the wrong history would cause recurring mistakes, explicit homes make that distinction visible; routing by registered directory saves having to remember which home to select. The launcher still runs the native CLI. It centralizes that selection rather than replacing the client's permissions model.
+
+If the requirement is that one project **must not be able to read or act on another**, none of the directory or profile switches is enough on its own. Use separate credentials and an appropriate OS or container boundary, and verify filesystem, network, and tool access independently. The [launcher security policy](https://github.com/kilhyeonjun/harness-launcher/blob/v0.82.7/SECURITY.md#security-model) explicitly leaves runtime sandboxing and approvals to the selected CLI.
+
+## 마무리 — Verify the boundary you need
+
+A working directory answers “where am I?” A registered profile answers “which configuration and state namespace should this launch use?” Neither answers “what is this process allowed to reach?” The two-profile check verifies routing without touching a real session. Keep that check separate from runtime verification, and pay for extra isolation only when the boundary you need warrants it.
