@@ -47,7 +47,7 @@ not_found_html = (dist / "404.html").read_text(encoding="utf-8")
 need(not_found_html, 'name="robots" content="noindex, follow"', "generated 404 noindex")
 if 'rel="canonical"' in not_found_html:
     raise AssertionError("generated 404 must not declare a canonical URL")
-article_html = (dist / "blog/가면사배2-시리즈-13-증권-거래소/index.html").read_text(encoding="utf-8")
+article_html = (dist / "blog/가면사배-시리즈-12-채팅-시스템-설계/index.html").read_text(encoding="utf-8")
 need(article_html, 'property="og:type" content="article"', "generated article Open Graph type")
 sitemap = (dist / "sitemap-0.xml").read_text(encoding="utf-8")
 need(sitemap, "https://blog.kilpenguin.com/about/", "About sitemap entry")

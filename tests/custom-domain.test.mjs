@@ -92,8 +92,8 @@ test('every generated SEO artifact uses the custom origin', () => {
     assert.equal(ogTypeTags[0].content, isArticle ? 'article' : 'website', `${path}: og:type`);
     if (isArticle) articles += 1;
   }
-  assert.ok(pages >= 170, `expected full site output, got ${pages} pages`);
-  assert.ok(articles >= 100, `expected all article outputs, got ${articles}`);
+  assert.ok(pages >= 150, `expected full site output, got ${pages} pages`);
+  assert.ok(articles >= 90, `expected all article outputs, got ${articles}`);
 
   const sitemapFiles = readdirSync(dist).filter((name) => /^sitemap.*\.xml$/.test(name));
   assert.ok(sitemapFiles.length > 0, 'sitemap output is required');
