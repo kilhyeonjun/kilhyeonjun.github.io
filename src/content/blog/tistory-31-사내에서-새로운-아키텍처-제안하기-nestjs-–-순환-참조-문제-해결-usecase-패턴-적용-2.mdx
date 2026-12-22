@@ -12,7 +12,7 @@ source: "tistory"
 originalUrl: "https://penguin-dev.tistory.com/31"
 ---
 
-## **? 3. 제안된 신규 아키텍처**
+## **3. 제안된 신규 아키텍처**
 
 ### **1️⃣ 개선된 아키텍처 개요**
 
@@ -26,7 +26,7 @@ originalUrl: "https://penguin-dev.tistory.com/31"
 
 ---
 
-#### **? 기존 아키텍처 vs. 개선된 아키텍처 비교**
+#### **기존 아키텍처 vs. 개선된 아키텍처 비교**
 
 항목 기존 Layered Architecture 개선된 아키텍처 (UseCase 패턴 적용)
 
@@ -74,7 +74,7 @@ UseCase 단위 테스트 가능
 이제 PostService가 UserService를 직접 호출하는 것이 아니라,
 **Application Layer에서 하나의 UseCase 내에서 postRepository와 userRepository를 함께 호출**하도록 변경하겠습니다.
 
-#### **? 개선된 코드 예시 – UseCase 패턴 적용 (UserRepository & PostRepository 호출)**
+#### **개선된 코드 예시 – UseCase 패턴 적용 (UserRepository & PostRepository 호출)**
 
 ```typescript
 // UseCase를 활용하여 Post 생성 로직을 처리
@@ -148,7 +148,7 @@ UseCase 단위로 테스트 가능
 
 ---
 
-### **? 결론 – 새로운 아키텍처를 도입하면?**
+### **결론 – 새로운 아키텍처를 도입하면?**
 
 ✅ **순환 참조 문제 해결** → 서비스 간 직접 참조 제거
 ✅ **비즈니스 로직이 UseCase 단위로 분리** → 유지보수 용이
@@ -157,7 +157,7 @@ UseCase 단위로 테스트 가능
 
 ---
 
-## **? 4. 현실적인 적용 전략**
+## **4. 현실적인 적용 전략**
 
 아키텍처 개선이 필요하다고 해서 **바로 전체 프로젝트를 새로운 구조로 변경할 수는 없습니다.**
 ✅ 기존 코드와의 호환성 유지
@@ -172,7 +172,7 @@ UseCase 단위로 테스트 가능
 ✅ 기존 코드와 독립적인 기능부터 적용하여 **리스크 최소화**
 ✅ 개발자들이 **새로운 구조에 익숙해질 수 있는 기간 확보**
 
-#### **? 적용 예시**
+#### **적용 예시**
 
 예를 들어, 기존 코드에서 PostService가 UserService를 직접 호출하고 있었다면,
 새로운 기능에서는 **Application Layer를 추가하여 UseCase 패턴을 적용**하는 방식으로 개발합니다.
@@ -209,7 +209,7 @@ export class CreatePostUseCase {
 ✅ 코드 변경을 최소화하여 **운영 중인 서비스에 영향을 줄 가능성을 낮춤**
 ✅ 기존 구조와 새로운 구조가 **혼합된 상태에서도 안정적으로 운영할 수 있도록 관리**
 
-#### **? 적용 예시**
+#### **적용 예시**
 
 1️⃣ 기존 구조 유지
 
@@ -259,7 +259,9 @@ export class CreatePostUseCase {
 ✅ 신규 구조에 대한 **공유 세션 진행 & 코드 리뷰 강화**
 ✅ 운영 중인 서비스에 영향을 주지 않도록 **테스트 코드 철저히 작성**
 
-**? 현실적인 팀 내 적용 전략**1️⃣ **기술 세미나 & 내부 문서 공유**
+**현실적인 팀 내 적용 전략**
+
+1️⃣ **기술 세미나 & 내부 문서 공유**
 
 -   신규 구조에 대한 문서화 진행
 -   팀원들이 새로운 구조를 이해할 수 있도록 공유 세션 진행
@@ -276,7 +278,7 @@ export class CreatePostUseCase {
 
 ---
 
-### **? 결론 – 현실적인 도입 전략을 따른다면?**
+### **결론 – 현실적인 도입 전략을 따른다면?**
 
 ✅ **신규 도메인부터 적용하여 리스크 최소화**
 ✅ **기존 도메인은 기능 변경 시 점진적으로 리팩토링**
@@ -284,7 +286,7 @@ export class CreatePostUseCase {
 
 ---
 
-## **? 5. 최종 아키텍처 구조**
+## **5. 최종 아키텍처 구조**
 
 앞서 제안한 **UseCase 패턴을 적용한 개선된 아키텍처**를 기반으로,
 최종적으로 적용할 **계층 구조**를 정리했습니다.
@@ -300,11 +302,13 @@ export class CreatePostUseCase {
 
 ### **2️⃣ 각 계층별 역할 및 책임**
 
-#### **? 1. Presentation Layer (표현 계층) – 컨트롤러 (Controller)**
+#### **1. Presentation Layer (표현 계층) – 컨트롤러 (Controller)**
 
 ✅ 클라이언트 요청을 받아 처리
 ✅ Application Layer에 UseCase 실행 요청
-✅ 요청 데이터를 검증하고, 응답 데이터를 변환? **구성 요소:**
+✅ 요청 데이터를 검증하고, 응답 데이터를 변환
+
+**구성 요소:**
 
 -   Controller (API 요청 처리)
 -   Consumer (이벤트 기반 메시지 처리)
@@ -324,11 +328,13 @@ export class PostController {
 
 ---
 
-#### **? 2. Application Layer (응용 계층) – UseCase (비즈니스 로직 담당)**
+#### **2. Application Layer (응용 계층) – UseCase (비즈니스 로직 담당)**
 
 ✅ 비즈니스 로직을 캡슐화
 ✅ 데이터베이스 접근을 직접 하지 않고, Repository를 통해 접근
-✅ 하나의 UseCase는 하나의 주요 기능을 담당? **구성 요소:**
+✅ 하나의 UseCase는 하나의 주요 기능을 담당
+
+**구성 요소:**
 
 -   UseCase (비즈니스 로직 처리)
 -   Command (입력 데이터를 객체화)
@@ -356,10 +362,12 @@ export class CreatePostUseCase {
 
 ---
 
-#### **? 3. Domain Layer (도메인 계층) – 엔티티 (Entity) 및 도메인 로직**
+#### **3. Domain Layer (도메인 계층) – 엔티티 (Entity) 및 도메인 로직**
 
 ✅ 핵심 비즈니스 규칙 정의
-✅ Entity와 Value Object를 통해 도메인 모델을 표현? **구성 요소:**
+✅ Entity와 Value Object를 통해 도메인 모델을 표현
+
+**구성 요소:**
 
 -   Entity (데이터 모델)
 -   Domain Service (도메인 로직 처리)
@@ -381,10 +389,12 @@ export class Post {
 
 ---
 
-#### **? 4. Infrastructure Layer (인프라 계층) – 데이터 저장 및 외부 시스템 연동**
+#### **4. Infrastructure Layer (인프라 계층) – 데이터 저장 및 외부 시스템 연동**
 
 ✅ 데이터베이스 및 외부 API와의 통신 담당
-✅ Repository를 통해 영속성 로직을 캡슐화? **구성 요소:**
+✅ Repository를 통해 영속성 로직을 캡슐화
+
+**구성 요소:**
 
 -   Repository (데이터 접근 계층)
 -   External Service (외부 API 호출)
@@ -437,7 +447,7 @@ UseCase 단위로 테스트 가능
 
 ---
 
-### **? 결론 – 최종 아키텍처를 도입하면?**
+### **결론 – 최종 아키텍처를 도입하면?**
 
 ✅ **서비스 간 직접 호출을 제거하고, UseCase 단위로 비즈니스 로직을 모듈화**
 ✅ **Application Layer를 추가하여 비즈니스 로직을 분리하고, 서비스 간 결합도를 낮춤**

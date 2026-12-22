@@ -1,7 +1,7 @@
 ---
 // 이력서 사이트와 블로그가 똑같이 쓰는 머리글과 목차. 고치면 다른 저장소의 같은 파일과 src/styles/theme.css도 함께 바꾼다.
 // 본문은 <main id="main">으로 감싸 이 안에 넣는다. 화면 밝기 선택과 그림의 빗금 무늬도 여기 있다.
-type Site = 'resume' | 'portfolio' | 'blog';
+type Site = 'resume' | 'career' | 'portfolio' | 'blog';
 export interface TocItem {
   /** 같은 화면이면 #이름, 다른 화면이면 절대 주소 */
   href: string;
@@ -19,20 +19,29 @@ const { current, toc = {} } = Astro.props;
 
 const career = 'https://career.kilpenguin.com/';
 const blog = 'https://blog.kilpenguin.com/';
-const sites: { id: Site; label: string; href: string; items: TocItem[] }[] = [
+/** tail은 좁은 화면의 메뉴에서 감추는 뒷글자 */
+const sites: { id: Site; label: string; tail?: string; href: string; items: TocItem[] }[] = [
   {
     id: 'resume',
     label: '이력서',
     href: career,
     items: [
       { href: '#top', label: '세 사례 비교' },
-      { href: '#chat', label: '채팅 저장' },
-      { href: '#agg', label: '과거 집계' },
-      { href: '#sheet', label: '동시 편집' },
-      { href: '#lead', label: '배포 절차' },
       { href: '#career', label: '경력' },
       { href: '#skills', label: '기술과 학력' },
       { href: '#pub', label: '공개 활동' },
+    ],
+  },
+  {
+    id: 'career',
+    label: '경력',
+    tail: '기술서',
+    href: `${career}career/`,
+    items: [
+      { href: '#gameduo', label: '게임듀오' },
+      { href: '#jnpmedi', label: '제이앤피메디' },
+      { href: '#medgo', label: '메드고' },
+      { href: '#simplehan', label: '심플한' },
     ],
   },
   {
@@ -73,6 +82,7 @@ const menu = sites.map((site) => ({
   items: resolve(toc[site.id] ?? site.items, toc[site.id] && site.id === current ? here.href : site.href),
 }));
 const isHere = (href: string) => (href === here.pathname ? 'page' : undefined);
+const now = menu.find((site) => site.id === current);
 ---
 
 <script is:inline>
@@ -88,7 +98,7 @@ const isHere = (href: string) => (href === here.pathname ? 'page' : undefined);
 <header class="site">
   <a class="name" href={menu[0].href}>길현준</a>
   <nav aria-label="사이트">
-    {menu.map((site) => <a href={site.href} aria-current={isHere(site.href) ?? (site.id === current ? 'true' : undefined)}>{site.label}</a>)}
+    {menu.map((site) => <a href={site.href} aria-current={isHere(site.href) ?? (site.id === current ? 'true' : undefined)}>{site.label}{site.tail && <span>{site.tail}</span>}</a>)}
   </nav>
   <button type="button" class="theme" aria-label="어두운 화면으로 바꾸기">
     <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="10" r="7.2"></circle><path d="M10 2.8a7.2 7.2 0 0 1 0 14.4Z" fill="currentColor"></path></svg>
@@ -98,7 +108,7 @@ const isHere = (href: string) => (href === here.pathname ? 'page' : undefined);
   {['side', 'toc-m'].map((place) => {
     const list = menu.map((site) => (
       <section>
-        <h2><a href={site.href}>{site.label}</a></h2>
+        <h2><a href={site.href}>{site.label}{site.tail}</a></h2>
         <ul>
           {site.items.map((item) => (
             <li>
@@ -111,7 +121,7 @@ const isHere = (href: string) => (href === here.pathname ? 'page' : undefined);
     ));
     return place === 'side'
       ? <aside class="side"><nav aria-label="전체 목차">{list}</nav></aside>
-      : <details class="toc-m"><summary>목차 <b>{menu.find((site) => site.id === current)?.label}</b></summary><nav aria-label="전체 목차, 좁은 화면">{list}</nav></details>;
+      : <details class="toc-m"><summary>목차 <b>{now?.label}{now?.tail}</b></summary><nav aria-label="전체 목차, 좁은 화면">{list}</nav></details>;
   })}
   <slot />
 </div>

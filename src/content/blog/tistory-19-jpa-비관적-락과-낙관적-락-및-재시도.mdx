@@ -20,7 +20,7 @@ originalUrl: "https://penguin-dev.tistory.com/19"
 
 첫 번째로 시도한 방법은 **비관적 락**이다. (익숙한 방법이라 먼저 진행하게 되었다.) 비관적 락은 데이터베이스 레벨에서 락을 걸어 동시성 문제를 해결하는 방식으로, 여기서 말하는 락은 **X Lock(Exclusive Lock)**을 의미한다.
 
-```haxe
+```java
 // ConcertFacade.java
 @Transactional
 public Reservation reserveConcertSeatWithPessimisticLock(Long concertSeatId, Long userId) {
@@ -65,7 +65,7 @@ Optional<ConcertSeat> findByIdWithLock(Long concertSeatId);
 
 두 번째로 시도한 방법은 **낙관적 락**이다. 낙관적 락은 데이터베이스 레벨에서 락을 걸지 않고, **버전 필드**를 사용하여 애플리케이션 레벨에서 동시성 문제를 해결한다.
 
-```bash
+```java
 // ConcertSeat.java
 ...
 import jakarta.persistence.Version;
@@ -93,7 +93,7 @@ public class ConcertSeat extends BaseEntity {
 
 Spring 기반 JPA에서는 낙관적 락 충돌 시 `OptimisticLockingFailureException`이 발생한다. 이를 통해 충돌을 감지할 수 있다.
 
-```haxe
+```java
 // ConcertFacade.java
 @Transactional
 public Reservation reserveConcertSeat(Long concertSeatId, Long userId) {
@@ -149,7 +149,7 @@ public Reservation reserveConcertSeatWithRetry(Long concertSeatId, Long userId) 
 
 #### AOP를 사용한 재시도 로직 (직접 구현)
 
-```javascript
+```java
 @Retention(RetentionPolicy.RUNTIME)
 @Target(ElementType.METHOD)
 public @interface Retry { }
@@ -188,7 +188,7 @@ public class OptimisticLockRetryAspect {
 
 다음으로 AOP를 사용한 재시도 로직을 구현한다. `@Retry` 어노테이션이 붙은 메서드에 대해 재시도 로직이 적용된다. 재시도 횟수와 재시도 간격을 설정할 수 있으며, 낙관적 락 충돌 시 재시도한다.`@Order(Ordered.LOWEST_PRECEDENCE - 1)` 어노테이션을 사용하여 **Advice가 적용될 순서를 결정**할 수 있다. `@Order` 안의 값이 작을수록 해당 어노테이션이 먼저 적용되며, `@Transactional` 직전에 실행되기 위해 `@Order(Ordered.LOWEST_PRECEDENCE - 1)`을 사용하였다.
 
-```javascript
+```java
 // ConcertFacade.java
 @Transactional
 @Retry
@@ -203,13 +203,13 @@ Spring에서는 `spring-retry` 라이브러리를 사용해 간단하게 재시�
 
  [GitHub - spring-projects/spring-retryContribute to spring-projects/spring-retry development by creating an account on GitHub.github.com](https://github.com/spring-projects/spring-retry)
 
-```stylus
+```groovy
 implementation("org.springframework.retry:spring-retry")
 ```
 
 의존성을 추가하고, @EnableRetry 어노테이션을 통해 활성화할 수 있다.
 
-```crystal
+```java
 import org.springframework.retry.annotation.EnableRetry;
 
 @SpringBootApplication
@@ -221,7 +221,7 @@ public class HhplusConcertApplication {
 }
 ```
 
-```crystal
+```java
 import org.springframework.retry.annotation.Retryable;
 
 @Retryable(
@@ -238,7 +238,7 @@ public Reservation reserveConcertSeat(Long concertSeatId, Long userId) {
 
 ## 비관적 락과 낙관적 락 성능 비교
 
-```dart
+```java
 @Nested
 @DisplayName("동시성 테스트 - 동일 좌석 동시 예약")
 class ReserveConcertSeatTest {
@@ -309,7 +309,7 @@ class ReserveConcertSeatTest {
 
 낙관적 락이 예상보다 훨씬 느렸다. 이는 기본적으로 **`@Retryable` 어노테이션의 재시도 딜레이가 1000ms**로 설정되어 있기 때문이다. 이를 고려해 **재시도 딜레이를 50ms로 설정**해 다시 테스트를 진행했다.
 
-```crystal
+```java
 import org.springframework.retry.annotation.Backoff;
 
 @Retryable(

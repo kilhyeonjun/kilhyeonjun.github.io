@@ -148,7 +148,7 @@ Spring Boot에서 Redis를 사용하기 위해 Redis와 통신을 위한 의존�
 
 1.  `build.gradle`에 의존성 추가
 
-```clean
+```groovy
 implementation 'org.springframework.boot:spring-boot-starter-data-redis'
 ```
 
@@ -190,7 +190,7 @@ Redis 연결을 위한 기본 설정을 추가
 
 4.  CacheConfig 설정
 
-```css
+```java
 @Configuration
 @EnableCaching
 public class CacheConfig {
@@ -245,7 +245,7 @@ Spring Data Redis를 사용하면 Spring Boot가 RedisCacheManager를 자동으�
 
 5.  `@Cacheable`
 
-```reasonml
+```java
   @Cacheable(value = "concert", key = "#query.id()")
   public Concert getConcert(GetConcertByIdQuery query) {
     return concertRepository.getConcert(new GetConcertByIdParam(query.id()));
@@ -291,7 +291,7 @@ Java 8의 날짜/시간 타입이 기본적으로 Jackson에 등록되어 있지
 
 다음과 같이 `JavaTimeModule`을 수동으로 등록하여 오류를 해결할 수 있다.
 
-```haxe
+```java
   @Bean
   public RedisCacheConfiguration redisCacheConfiguration() {
     ObjectMapper objectMapper = new ObjectMapper();
@@ -318,7 +318,7 @@ Java 8의 날짜/시간 타입이 기본적으로 Jackson에 등록되어 있지
 
 Redis에 정상적으로 데이터가 저장된 후 캐시에서 데이터를 꺼내려고 할 때, 아래와 같은 `ClassCastException`이 발생했다.
 
-```pgsql
+```text
 java.lang.ClassCastException: class java.util.LinkedHashMap cannot be cast to class com.example.hhplus.concert.domain.concert.model.Concert (java.util.LinkedHashMap is in module java.base of loader 'bootstrap'; com.example.hhplus.concert.domain.concert.model.Concert is in unnamed module of loader 'app')
 ```
 
@@ -328,7 +328,7 @@ Redis에서 JSON 형태로 저장된 데이터를 가져올 때, 기본적으로
 
 이 문제를 해결하기 위해 `ObjectMapper` 설정을 수정해 JSON 데이터를 원하는 클래스로 변환하도록 설정할 수 있다. 다음과 같은 설정을 추가해 `ClassCastException`을 방지했다.
 
-```haxe
+```java
   @Bean
   public RedisCacheConfiguration redisCacheConfiguration() {
     ObjectMapper objectMapper = new ObjectMapper();
@@ -375,7 +375,7 @@ Redis에서 JSON 형태로 저장된 데이터를 가져올 때, 기본적으로
 그러면 `StringRedisSerializer`, `Jackson2JsonRedisSerializer`만 무조건쓰는게 맞는건가?
 `StringRedisSerializer`은 `String`값 그대로 저장하는 방식으로 직접 직렬화/역직렬화하는 로직을 구성해주어야한다. (번거롭다.)
 
-```reasonml
+```java
   public <T> T getData(String key, Class<T> classType) throws Exception {
     String jsonResult = redisTemplate.opsForValue().get(key).toString();
     if (StringUtils.isBlank(jsonResult)) {
@@ -390,7 +390,7 @@ Redis에서 JSON 형태로 저장된 데이터를 가져올 때, 기본적으로
 
 `Jackson2JsonRedisSerializer`은 항상 Serializer에 ClassType을 지정해줘야한다. (번거롭다.)
 
-```haxe
+```java
   @Bean
   public RedisCacheConfiguration redisCacheConfiguration() {
     ObjectMapper objectMapper = new ObjectMapper();
@@ -416,7 +416,7 @@ Redis에서 JSON 형태로 저장된 데이터를 가져올 때, 기본적으로
 -   [위키백과 - 캐시](https://ko.wikipedia.org/wiki/%EC%BA%90%EC%8B%9C)
 -   [\[REDIS\] ? 캐시(Cache) 설계 전략 지침 ? 총정리](https://inpa.tistory.com/entry/REDIS-%F0%9F%93%9A-%EC%BA%90%EC%8B%9CCache-%EC%84%A4%EA%B3%84-%EC%A0%84%EB%9E%B5-%EC%A7%80%EC%B9%A8-%EC%B4%9D%EC%A0%95%EB%A6%AC#redis_-_%EC%BA%90%EC%8B%9Ccache_%EC%A0%84%EB%9E%B5)
 -   [캐시(Cache) 알아보기](https://yoongrammer.tistory.com/101)
--   [스프링 캐시와 레디스를 활용한 효율적인 캐싱 전략](https://f-lab.kr/insight/spring-cache-and-redis-strategy)
+-   [스프링 캐시와 레디스를 활용한 효율적인 캐싱 전략](https://web.archive.org/web/20241107085948/https://f-lab.kr/insight/spring-cache-and-redis-strategy)
 -   [로컬 캐시 선택하기](https://techblog.uplus.co.kr/%EB%A1%9C%EC%BB%AC-%EC%BA%90%EC%8B%9C-%EC%84%A0%ED%83%9D%ED%95%98%EA%B8%B0-e394202d5c87)
 -   [Redis vs Memcached](https://redis.io/compare/memcached/)
 -   [\[Java\] Spring Boot Redis 환경 구성 및 활용하기 -1 : 환경 구성 및 데이터 조작 방법](https://adjh54.tistory.com/459)

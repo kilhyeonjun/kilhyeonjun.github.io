@@ -2,20 +2,42 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 ---
 
-<BaseLayout title="About | KilPenguin Field Notes" description="백엔드 시스템을 설계하고 운영하며 배운 원리와 판단을 기록하는 길현준의 Field Notes 소개">
+<BaseLayout title="소개 | KilPenguin Field Notes" description="게임 회사에서 여러 게임이 함께 쓰는 서버와 공통 패키지를 만드는 백엔드 엔지니어 길현준을 소개합니다.">
   <header class="page-h">
-    <h1>복잡한 시스템을<br />명확한 기록으로 바꿉니다.</h1>
-    <p>백엔드 엔지니어 길현준입니다. 안정적인 서버와 확장 가능한 구조를 설계하고, 다시 사용할 수 있는 원리와 판단을 Field Notes로 남깁니다.</p>
+    <h1>백엔드 엔지니어 길현준입니다.</h1>
+    <p>게임 회사에서 여러 게임이 함께 쓰는 서버와 공통 패키지를 만듭니다. 2026년 4월부터 플랫폼 파트 리더로 일하고 있습니다.</p>
   </header>
   <section class="block">
     <div class="wrap">
-      <h2>하는 일</h2>
+      <h2>지금 하는 일</h2>
       <div class="two">
-        <div><h3>Backend Systems</h3><p>안정적인 API와 데이터 흐름, 운영 가능한 서버 구조를 만듭니다.</p></div>
-        <div><h3>System Design</h3><p>확장성·일관성·복원력의 균형을 설계 관점에서 탐구합니다.</p></div>
-        <div><h3>Field Notes</h3><p>결과보다 판단의 근거와 재사용 가능한 원리를 기록합니다.</p></div>
+        <div><h3>함께 쓰는 서버</h3><p>여러 게임이 같이 쓰는 채팅 서버를 설계부터 배포까지 맡았습니다.</p></div>
+        <div><h3>공통 패키지</h3><p>여러 프로젝트가 쓰는 패키지를 관리합니다. 시험을 빼지 않고 CI 평균 시간을 약 60% 줄였습니다.</p></div>
+        <div><h3>파트 운영</h3><p>마케팅 도구의 일반 기능은 담당자가 직접 배포하고 인프라 변경만 플랫폼 파트가 승인하도록 절차를 바꿨습니다.</p></div>
       </div>
-      <p class="links"><a href="/blog/">전체 기술 기록</a><a href="https://career.kilpenguin.com/">이력서</a><a href="https://career.kilpenguin.com/portfolio/">포트폴리오</a><a href="https://github.com/kilhyeonjun">공개 코드</a></p>
+    </div>
+  </section>
+  <section class="block">
+    <div class="wrap">
+      <h2>대표 사례</h2>
+      <div class="two">
+        <div>
+          <h3>채팅 저장이 밀려도 대화는 끊기지 않게</h3>
+          <p>메시지를 대기 로그에 먼저 적고 묶어서 저장하게 했습니다. 이어서 저장 노드를 채널별로 나누자 개발 환경 부하 시험에서 메시지 접수 응답의 p95가 약 99% 짧아졌습니다.</p>
+          <p class="links"><a href="https://career.kilpenguin.com/portfolio/#c-chat">채팅 사례 보기</a></p>
+        </div>
+        <div>
+          <h3>느린 것은 쓰기가 아니라 조회였다</h3>
+          <p>과거 집계가 느린 원인을 쓰기에서 찾다가 조회별 부하를 보고 방향을 바꿨습니다. 조회를 고치고 병렬 처리를 함께 넣어 처리량이 약 26배가 됐습니다.</p>
+          <p class="links"><a href="https://career.kilpenguin.com/portfolio/#c-agg">집계 사례 보기</a><a href="/blog/slow-query-not-slow-write/">재현한 글 읽기</a></p>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section class="block">
+    <div class="wrap">
+      <h2>더 보기</h2>
+      <p class="links"><a href="https://career.kilpenguin.com/">이력서</a><a href="https://career.kilpenguin.com/career/">경력기술서</a><a href="https://career.kilpenguin.com/portfolio/">포트폴리오</a><a href="/blog/">전체 글</a><a href="https://github.com/kilhyeonjun">공개 코드</a></p>
     </div>
   </section>
 </BaseLayout>

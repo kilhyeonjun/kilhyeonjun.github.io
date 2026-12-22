@@ -891,8 +891,11 @@ text.num {
   }
   .site nav {
     margin-left: auto;
-    gap: 14px;
+    gap: 10px;
     padding-left: 0;
+  }
+  .site nav span {
+    display: none;
   }
   .site nav a {
     font-size: 15px;
