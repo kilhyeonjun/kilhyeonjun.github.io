@@ -1,23 +1,21 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import ArchiveHeader from '../../components/ArchiveHeader.astro';
+import { blogToc, listPages } from '../../lib/blog-toc';
 import { getPublishedPosts } from '../../lib/utils';
 
-const allPosts = await getPublishedPosts();
-const tagCounts = new Map<string, number>();
-allPosts.forEach((post) => post.data.tags.forEach((tag) => tagCounts.set(tag, (tagCounts.get(tag) ?? 0) + 1)));
-const sortedTags = [...tagCounts.entries()].sort((a, b) => b[1] - a[1]);
+const counts = new Map<string, number>();
+for (const tag of (await getPublishedPosts()).flatMap((post) => [...post.data.tags])) counts.set(tag, (counts.get(tag) ?? 0) + 1);
+const sorted = [...counts].sort((a, b) => b[1] - a[1]);
 ---
 
-<BaseLayout title="Tags | KilPenguin Field Notes" description="태그별 기술 기록" wide>
-  <section class="mx-auto max-w-5xl py-6 sm:py-10">
-    <ArchiveHeader eyebrow="Tags" title="키워드 지도" description="구현 기술과 설계 개념을 가로질러 관련 기록을 연결합니다." count={sortedTags.length} countLabel="tags" />
-    <div class="mt-8 flex flex-wrap gap-2.5">
-      {sortedTags.map(([tag, count]) => (
-        <a href={`/tags/${encodeURIComponent(tag)}/`} class="inline-flex min-h-11 items-center gap-2 rounded-full border border-gray-200 bg-white px-4 text-sm font-semibold text-gray-700 hover:border-primary-400 hover:text-primary-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:border-primary-500 dark:hover:text-primary-300">
-          <span>#{tag}</span><span class="font-mono text-[10px] text-gray-400">{count}</span>
-        </a>
-      ))}
-    </div>
-  </section>
+<BaseLayout title="Tags | KilPenguin Field Notes" description="태그별 기술 기록" toc={await blogToc('list', listPages)}>
+  <header class="page-h">
+    <h1>주제</h1>
+    <p>구현 기술과 설계 개념을 가로질러 관련 기록을 연결합니다. {sorted.length}개</p>
+  </header>
+  <div class="listing">
+    <ul class="names">
+      {sorted.map(([tag, count]) => <li><a href={`/tags/${encodeURIComponent(tag)}/`}><b>{tag}</b><span>{count}편</span></a></li>)}
+    </ul>
+  </div>
 </BaseLayout>

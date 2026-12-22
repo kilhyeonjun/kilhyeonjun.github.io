@@ -1,0 +1,46 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { kindOf, kinds, type Kind } from '../lib/post-kinds';
+import PostRows from './PostRows.astro';
+
+interface Props {
+  posts: CollectionEntry<'blog'>[];
+  /** 처음에 고른 종류 */
+  kind?: Kind | 'all';
+  /** 아무것도 고르지 않았을 때 보이는 편수. 나머지 쪽은 아래 쪽 번호로 간다. */
+  pageSize?: number;
+}
+const { posts, kind = 'all', pageSize = posts.length } = Astro.props;
+const tagCounts = new Map<string, number>();
+for (const tag of posts.flatMap((post) => post.data.tags)) tagCounts.set(tag, (tagCounts.get(tag) ?? 0) + 1);
+const tags = [...tagCounts].sort(([a, x], [b, y]) => y - x || a.localeCompare(b, 'en'));
+const buttons = [...kinds.map(({ id, label }) => ({ id, label, count: posts.filter((post) => kindOf(post) === id).length })), { id: 'all', label: '전체', count: posts.length }];
+---
+
+<post-finder data-kind={kind} data-page-size={pageSize}>
+  <form class="find" role="search" action="/blog/">
+    <label class="vh" for="q">글 찾기</label>
+    <input id="q" name="q" type="search" placeholder="제목, 설명, 본문에서 찾기" autocomplete="off" />
+    <label class="vh" for="tag">주제</label>
+    <select id="tag" name="tag">
+      <option value="">모든 주제</option>
+      {tags.map(([tag, count]) => <option value={tag}>{tag} ({count})</option>)}
+    </select>
+    <noscript><button class="btn line">찾기</button></noscript>
+  </form>
+  <div class="kinds" role="group" aria-label="종류">
+    {buttons.map(({ id, label, count }) => <button type="button" data-kind={id} aria-pressed={id === kind ? 'true' : 'false'}>{label} <b>{count}</b></button>)}
+  </div>
+  <p class="count note" role="status"></p>
+  <PostRows posts={posts} searchable shown={(post, index) => (kind === 'all' || kindOf(post) === kind) && index < pageSize} />
+  <slot />
+  <section class="body-hits" hidden>
+    <h3>본문에 나오는 글</h3>
+    <ol></ol>
+  </section>
+</post-finder>
+
+<script>
+  import { PostFinder } from '../scripts/post-finder';
+  customElements.define('post-finder', PostFinder);
+</script>

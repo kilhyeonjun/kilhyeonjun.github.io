@@ -1,34 +1,32 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import ArchiveHeader from '../../components/ArchiveHeader.astro';
-import { getPublishedPosts, formatDate } from '../../lib/utils';
+import { blogToc } from '../../lib/blog-toc';
+import { allSeries, seriesHref, shortTitle } from '../../lib/series';
+import { getPublishedPosts, isoDay } from '../../lib/utils';
 
 export async function getStaticPaths() {
-  const allPosts = await getPublishedPosts();
-  const names = new Set<string>();
-  allPosts.forEach((post) => { if (post.data.series) names.add(post.data.series.name); });
-  return [...names].map((name) => ({
-    params: { name },
-    props: { name, posts: allPosts.filter((post) => post.data.series?.name === name).sort((a, b) => (a.data.series?.order ?? 0) - (b.data.series?.order ?? 0)) },
-  }));
+  return allSeries(await getPublishedPosts()).map((series) => ({ params: { name: series.name }, props: { series } }));
 }
-const { name, posts } = Astro.props;
+const { series: { name, label, about, posts, years } } = Astro.props;
+const series = allSeries(await getPublishedPosts());
 ---
 
-<BaseLayout title={`${name} | KilPenguin Field Notes`} description={`${name} 시리즈`} wide>
-  <section class="mx-auto max-w-5xl py-6 sm:py-10">
-    <ArchiveHeader eyebrow="Series" title={name} description="앞선 기록의 맥락을 이어가며 순서대로 읽을 수 있는 연속 노트입니다." count={posts.length} countLabel="notes" />
-    <ol class="mt-4">
-      {posts.map((post, index) => (
-        <li class="group grid gap-3 border-b border-gray-200 py-6 dark:border-gray-700 sm:grid-cols-[5rem_minmax(0,1fr)_auto] sm:items-center sm:gap-6">
-          <span class="font-mono text-xs text-primary-700 dark:text-primary-300">NOTE {String(index + 1).padStart(2, '0')}</span>
-          <a href={`/blog/${post.id}/`} class="min-h-11 min-w-0 py-1">
-            <strong class="block text-lg leading-7 text-gray-900 group-hover:text-primary-700 dark:text-gray-100 dark:group-hover:text-primary-300">{post.data.title}</strong>
-            <span class="mt-1 block text-sm leading-6 text-gray-500 dark:text-gray-400">{post.data.description}</span>
+<BaseLayout title={`${name} | KilPenguin Field Notes`} description={`${name} 시리즈`} toc={await blogToc('series', series.map((other) => ({ href: seriesHref(other.name), label: other.label })))}>
+  <header class="page-h">
+    <h1>{label}</h1>
+    <p>{about && `${about}. `}{posts.length}편, {years}년</p>
+  </header>
+  <div class="listing">
+    <ol class="rows parts">
+      {posts.map((post) => (
+        <li>
+          <a href={`/blog/${post.id}/`}>
+            <span>{post.data.series!.order}</span>
+            <b>{shortTitle(post.data.title)}<small>{post.data.description}</small></b>
+            <time datetime={isoDay(post.data.publishDate)}>{isoDay(post.data.publishDate)}</time>
           </a>
-          <time class="font-mono text-[11px] text-gray-500 dark:text-gray-400" datetime={post.data.publishDate.toISOString()}>{formatDate(post.data.publishDate)}</time>
         </li>
       ))}
     </ol>
-  </section>
+  </div>
 </BaseLayout>

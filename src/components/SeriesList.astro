@@ -1,0 +1,17 @@
+---
+import { seriesHref, shortTitle, type Series } from '../lib/series';
+interface Props { series: Series[] }
+const { series } = Astro.props;
+---
+
+<div class="sers">
+  {series.map(({ name, label, about, posts, years }) => (
+    <details>
+      <summary><b>{label}</b><span>{about}</span><span class="n">{posts.length}편</span><span class="yr">{years}</span></summary>
+      <ol>
+        {posts.map((post) => <li><span>{post.data.series!.order}</span><a href={`/blog/${post.id}/`}>{shortTitle(post.data.title)}</a></li>)}
+      </ol>
+      <p class="links"><a href={seriesHref(name)}>날짜와 설명까지 보기</a></p>
+    </details>
+  ))}
+</div>

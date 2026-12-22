@@ -1,0 +1,131 @@
+/* 코드: 색은 셋만 쓴다. 주석은 흐리게, 예약어는 굵게, 값은 강조색 */
+.code {
+  --astro-code-foreground: var(--ink);
+  --astro-code-background: transparent;
+  --astro-code-token-comment: var(--sub);
+  --astro-code-token-keyword: var(--ink);
+  --astro-code-token-string: var(--acc-ink);
+  --astro-code-token-string-expression: var(--acc-ink);
+  --astro-code-token-constant: var(--ink);
+  --astro-code-token-function: var(--ink);
+  --astro-code-token-parameter: var(--ink);
+  --astro-code-token-punctuation: var(--ink);
+  --astro-code-token-link: var(--acc-ink);
+  border: 1px solid var(--line);
+  background: var(--node);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.code [style*="token-keyword"] {
+  font-weight: 600;
+}
+.code figcaption {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  color: var(--sub);
+  padding-left: 14px;
+  min-height: 36px;
+  border-bottom: 1px solid var(--line);
+}
+.code figcaption button {
+  border: 0;
+  background: none;
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: 13px;
+  cursor: pointer;
+  color: var(--ink);
+}
+.code figcaption button:hover {
+  color: var(--acc-ink);
+}
+.code :focus-visible {
+  outline-offset: -2px;
+}
+.code pre {
+  margin: 0;
+  overflow-x: auto;
+  font: 400 12.5px/20px var(--mono);
+  padding: 10px 0;
+  tab-size: 2;
+  word-break: normal;
+  overflow-wrap: normal;
+}
+.code pre code {
+  display: block;
+  min-width: max-content;
+  counter-reset: line;
+}
+.code .line {
+  display: inline-block;
+  vertical-align: top;
+  min-width: 100%;
+  min-height: 20px;
+  padding-right: 16px;
+}
+.code .line::before {
+  counter-increment: line;
+  content: counter(line);
+  display: inline-block;
+  width: 34px;
+  padding-right: 12px;
+  text-align: right;
+  color: var(--sub);
+  opacity: 0.75;
+  user-select: none;
+}
+.mark-last .line:last-child {
+  background: var(--tint);
+  box-shadow: inset 3px 0 var(--acc);
+}
+.code.fold pre {
+  max-height: 610px;
+  overflow-y: hidden;
+}
+.code .un {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: var(--node);
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+}
+.code button[hidden] {
+  display: none;
+}
+.code .un:hover {
+  color: var(--acc-ink);
+}
+.short pre {
+  font-size: 12px;
+}
+@media (max-width: 760px) {
+  .code figcaption button {
+    min-height: 44px;
+  }
+  .short pre code {
+    min-width: 0;
+  }
+  .short .line {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    padding-left: 34px;
+    text-indent: -34px;
+  }
+  .short .line::before {
+    text-indent: 0;
+  }
+}
+@media print {
+  .code button {
+    display: none;
+  }
+  .code pre {
+    white-space: pre-wrap;
+  }
+}

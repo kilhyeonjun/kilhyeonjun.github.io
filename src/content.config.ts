@@ -9,6 +9,7 @@ const blog = defineCollection({
     publishDate: z.coerce.date(),
     updatedDate: z.coerce.date().optional(),
     category: z.string(),
+    kind: z.enum(['solve', 'book', 'base', 'log']).optional(),
     tags: z.array(z.string()).default([]),
     series: z
       .object({

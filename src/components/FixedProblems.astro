@@ -1,0 +1,43 @@
+---
+import { getEntry } from 'astro:content';
+import codexHome from '../figures/codex-home.html?raw';
+import gzipPacketLimit from '../figures/gzip-packet-limit.html?raw';
+import mermaidSource from '../figures/mermaid-source.html?raw';
+import optimisticLockRetry from '../figures/optimistic-lock-retry.html?raw';
+import perUserLock from '../figures/per-user-lock.html?raw';
+import seatLockComparison from '../figures/seat-lock-comparison.html?raw';
+import typedCacheJson from '../figures/typed-cache-json.html?raw';
+import usecaseDependency from '../figures/usecase-dependency.html?raw';
+
+/** 전후를 그림으로 보여 줄 수 있는 대표 글만 고른다. 그림이 없는 글은 아래 전체 글에서 찾는다. */
+const problems = [
+  { slug: 'tistory-19-jpa-비관적-락과-낙관적-락-및-재시도', symptom: '빠를 줄 알았던 락이 오히려 느렸습니다', figure: optimisticLockRetry, fix: '재시도할 예외와 재시도 전 대기 시간을 함께 바꿔 다시 쟀습니다. 이 수치로 둘의 효과를 나눌 수는 없습니다.' },
+  { slug: 'tistory-31-사내에서-새로운-아키텍처-제안하기-nestjs--순환-참조-문제-해결-usecase-패턴-적용-2', symptom: '서비스끼리 서로 불러 의존 관계가 꼬였습니다', figure: usecaseDependency, cause: '서비스가 다른 서비스를 직접 불러 순환 참조가 생겼습니다.', fix: '유스케이스 계층을 두어 의존 방향을 하나로 맞추자고 제안했습니다.' },
+  { slug: 'tistory-32-typeorm-gzip을-활용한-데이터-압축-및-최적화', symptom: '조회 결과가 너무 커서 저장이 거부됐습니다', figure: gzipPacketLimit, cause: 'MySQL이 한 번에 받는 크기인 64MB를 넘었습니다.', fix: '저장할 때 압축하고 읽을 때 푸는 변환기를 TypeORM에 넣었습니다.' },
+  { slug: 'tistory-24-캐시cache-와-캐싱-전략caching-strategy', symptom: '캐시에서 꺼낸 값이 다른 타입으로 돌아왔습니다', figure: typedCacheJson, cause: '타입 정보 없이 JSON으로 저장해, 꺼낼 때 LinkedHashMap이 됐습니다.', fix: '저장할 때 타입 정보를 함께 적도록 직렬화 설정을 바꿨습니다.' },
+  { slug: 'tistory-34-tistory에서-mermaid-다이어그램-다크모드-자동-전환-구현하기', symptom: '어두운 화면으로 바꿔도 다이어그램은 밝은 채였습니다', figure: mermaidSource, cause: '이미 그려진 SVG에서는 원래 다이어그램 글을 되살릴 수 없습니다.', fix: '원본 글을 따로 보관했다가 화면이 바뀔 때 다시 그립니다.' },
+  { slug: 'tistory-22-spring-boot-콘서트-예약-시나리오-동시성-문제-분석', symptom: '한 좌석을 모두가 동시에 예약합니다', figure: seatLockComparison, cause: '락마다 기다리는 방식과 다시 시도하는 방식이 다릅니다.', fix: '예약, 충전, 결제에 세 가지 락을 걸어 재 보고 상황마다 골랐습니다.' },
+  { slug: 'tistory-8-멀티-스레드-환경에서-동시성-제어-방식에-대한-분석-in-java', symptom: '다른 사람의 충전까지 같은 락을 기다렸습니다', figure: perUserLock, fix: '사용자마다 락을 따로 두어 서로 막지 않게 했습니다.' },
+  { slug: 'why-changing-directories-is-not-enough-to-separate-codex-sessions', symptom: '폴더를 바꿔도 Codex 세션은 나뉘지 않습니다', figure: codexHome, cause: '작업 폴더가 달라져도 설정과 세션을 두는 홈은 그대로입니다.', fix: '공개 프로필 두 개로 어느 홈을 쓰는지 확인하는 방법을 적었습니다. 영어 글입니다.' },
+];
+const rows = await Promise.all(problems.map(async (problem) => {
+  const post = await getEntry('blog', problem.slug);
+  if (!post) throw new Error(`대표 글을 찾을 수 없습니다: ${problem.slug}`);
+  return { ...problem, title: post.data.title };
+}));
+---
+
+<div class="ts-h" aria-hidden="true"><span>증상</span><span>그림</span><span>원인과 고친 방법</span></div>
+{rows.map(({ slug, symptom, title, figure, cause, fix }) => (
+  <article class="ts">
+    <div>
+      <h3><a href={`/blog/${slug}/`}>{symptom}</a></h3>
+      <p class="of">{title}</p>
+    </div>
+    <div class="g"><Fragment set:html={figure} /></div>
+    <dl>
+      {cause && <><dt>원인</dt><dd>{cause}</dd></>}
+      <dt>고친 방법</dt><dd>{fix}</dd>
+    </dl>
+  </article>
+))}

@@ -1,0 +1,31 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { kindLabel, kindOf } from '../lib/post-kinds';
+import { seriesLabel, shortTitle } from '../lib/series';
+import { isoDay } from '../lib/utils';
+
+interface Props {
+  posts: CollectionEntry<'blog'>[];
+  /** 찾기용 글자를 함께 싣는다 */
+  searchable?: boolean;
+  /** 처음에 보일 글. 나머지는 찾을 때만 나온다. */
+  shown?: (post: CollectionEntry<'blog'>, index: number) => boolean;
+}
+const { posts, searchable = false, shown = () => true } = Astro.props;
+const words = ({ data }: CollectionEntry<'blog'>) => [data.title, data.description, data.category, ...data.tags].join(' ').toLowerCase();
+---
+
+<ol class="rows">
+  {posts.map((post, index) => {
+    const { title, publishDate, series, tags } = post.data;
+    return (
+      <li hidden={!shown(post, index)} {...(searchable && { 'data-kind': kindOf(post), 'data-tags': tags.join('|'), 'data-words': words(post) })}>
+        <a href={`/blog/${post.id}/`}>
+          <time datetime={isoDay(publishDate)}>{isoDay(publishDate)}</time>
+          <b>{shortTitle(title)}</b>
+          <span>{series ? seriesLabel(series.name) : kindLabel(kindOf(post))}</span>
+        </a>
+      </li>
+    );
+  })}
+</ol>

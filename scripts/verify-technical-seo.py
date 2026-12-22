@@ -13,7 +13,6 @@ def need(text: str, value: str, label: str) -> None:
 base = (ROOT / "src/layouts/BaseLayout.astro").read_text(encoding="utf-8")
 post = (ROOT / "src/layouts/BlogPostLayout.astro").read_text(encoding="utf-8")
 not_found = (ROOT / "src/pages/404.astro").read_text(encoding="utf-8")
-home = (ROOT / "src/pages/index.astro").read_text(encoding="utf-8")
 robots = (ROOT / "public/robots.txt").read_text(encoding="utf-8")
 
 need(base, "canonicalPath?: string", "canonical override prop")
@@ -25,7 +24,6 @@ need(post, 'ogType="article"', "article Open Graph type")
 need(not_found, "noindex", "404 noindex")
 if "canonicalPath=" in not_found:
     raise AssertionError("404 must not declare a canonical path")
-need(home, "text-slate-600", "accessible diagram label contrast")
 need(robots, "Sitemap: https://blog.kilpenguin.com/sitemap-index.xml", "robots sitemap declaration")
 
 for path in ["src/pages/index.astro", "src/pages/blog/[...page].astro", "src/pages/about.astro"]:
