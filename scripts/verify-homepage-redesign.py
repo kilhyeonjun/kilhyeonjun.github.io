@@ -1,57 +1,41 @@
 #!/usr/bin/env python3
-"""Focused contract checks for the KilPenguin homepage redesign."""
+"""첫 화면 계약: 대표 문제 표와 글 찾기가 실제 글과 맞는지 본다. 빌드한 뒤에 실행한다."""
 
+from html import unescape
 from pathlib import Path
+from urllib.parse import unquote
+import re
 
 ROOT = Path(__file__).resolve().parents[1]
-INDEX = ROOT / "src/pages/index.astro"
-LAYOUT = ROOT / "src/layouts/BaseLayout.astro"
-SEARCH = ROOT / "src/components/SearchDialog.astro"
-THEME = ROOT / "src/components/ThemeToggle.astro"
+HOME = ROOT / "dist/index.html"
 FEATURED_CONTENT = ROOT / "src/content/blog/가면사배2-시리즈-13-증권-거래소.mdx"
 
 
-def require(text: str, needle: str, label: str) -> None:
-    if needle not in text:
-        raise AssertionError(f"missing {label}: {needle}")
+def check(condition: bool, message: str) -> None:
+    if not condition:
+        raise AssertionError(message)
 
 
 def main() -> None:
-    index = INDEX.read_text(encoding="utf-8")
-    layout = LAYOUT.read_text(encoding="utf-8")
-    search = SEARCH.read_text(encoding="utf-8")
-    theme = THEME.read_text(encoding="utf-8")
-    featured_content = FEATURED_CONTENT.read_text(encoding="utf-8")
+    check(HOME.exists(), "dist is required; run npm run build first")
+    home = HOME.read_text(encoding="utf-8")
+    published = {path.parent.name for path in (ROOT / "dist/blog").glob("*/index.html") if not path.parent.name.isdigit()}
 
-    require(index, "복잡한 백엔드 시스템을", "concrete hero statement")
-    require(index, "Latest Field Note", "latest-note trust cue")
-    require(index, "const latestPost = allPosts[0]", "data-driven latest article")
-    require(index, "allPosts.find((post) => post.id === '가면사배2-시리즈-13-증권-거래소')", "pinned exchange feature")
-    require(index, "recentPosts", "data-driven recent article rows")
-    require(index, "ORDER", "exchange flow order stage")
-    require(index, "GATEWAY", "exchange flow gateway stage")
-    require(index, "MATCH", "exchange flow match stage")
-    require(index, "LEDGER", "exchange flow ledger stage")
-    require(index, "aria-label=\"주문부터 원장까지의 증권 거래소 처리 흐름\"", "diagram accessible name")
-    require(index, "이력서 보기", "resume CTA")
-    require(index, "기술 글 읽기", "writing CTA")
-    require(layout, "wide", "wide layout opt-in")
-    require(layout, "min-h-11 min-w-11", "44px home target")
-    require(layout, 'href="/resume/"', "resume project route")
-    require(index, 'href="/resume/"', "homepage resume route")
-    require(search, "min-h-11 min-w-11", "44px search target")
-    if search.count("min-height: 44px !important") < 2:
-        raise AssertionError("Pagefind clear and result links must both be at least 44px tall")
-    require(search, 'aria-labelledby="search-dialog-title"', "search dialog accessible name")
-    require(theme, "min-h-11 min-w-11", "44px theme target")
-    if "증권 거래소을" in featured_content:
-        raise AssertionError("featured post description contains the grammar typo '증권 거래소을'")
+    problems = re.findall(r'<article class="ts">(.*?)</article>', home, re.S)
+    check(bool(problems), "homepage has no fixed-problem rows")
+    for problem in problems:
+        link = re.search(r'href="/blog/([^"]+)/"', problem)
+        check(link is not None and unquote(unescape(link[1])) in published, "a fixed-problem row does not link to a published post")
+        check(re.search(r'class="g">\s*<\w', problem) is not None, f"fixed-problem row has no figure: {link[1]}")
 
-    if "import BlogCard" in index:
-        raise AssertionError("homepage must use editorial rows instead of repeated BlogCard cards")
-    if "min read" in index.lower():
-        raise AssertionError("homepage must not invent reading-time metadata")
+    finder = home.split("<post-finder", 1)[1].split("</post-finder>", 1)[0]
+    listed = {unquote(unescape(slug)) for slug in re.findall(r'href="/blog/([^"/?#]+)/"', finder)}
+    check(listed == published, f"finder and published posts differ: {sorted(listed ^ published)[:5]}")
+    counts = {kind: int(count) for kind, count in re.findall(r'data-kind="(\w+)" aria-pressed="\w+">[^<]*<b>(\d+)</b>', finder)}
+    total = counts.pop("all")
+    check(total == len(published) == sum(counts.values()), f"kind counts do not add up: {counts}, all={total}")
 
+    check("증권 거래소을" not in FEATURED_CONTENT.read_text(encoding="utf-8"), "featured post description contains the grammar typo '증권 거래소을'")
     print("homepage redesign contract: PASS")
 
 

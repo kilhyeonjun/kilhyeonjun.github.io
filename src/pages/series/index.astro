@@ -1,30 +1,17 @@
 ---
+import SeriesList from '../../components/SeriesList.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import ArchiveHeader from '../../components/ArchiveHeader.astro';
-import { getPublishedPosts, formatDate } from '../../lib/utils';
+import { blogToc } from '../../lib/blog-toc';
+import { allSeries, seriesHref } from '../../lib/series';
+import { getPublishedPosts } from '../../lib/utils';
 
-const allPosts = await getPublishedPosts();
-const seriesMap = new Map<string, { count: number; latestDate: Date }>();
-allPosts.forEach((post) => {
-  if (!post.data.series) return;
-  const name = post.data.series.name;
-  const current = seriesMap.get(name);
-  if (current) { current.count += 1; if (post.data.publishDate > current.latestDate) current.latestDate = post.data.publishDate; }
-  else seriesMap.set(name, { count: 1, latestDate: post.data.publishDate });
-});
-const sortedSeries = [...seriesMap.entries()].filter(([, info]) => info.count > 1).sort((a, b) => b[1].latestDate.valueOf() - a[1].latestDate.valueOf());
+const series = allSeries(await getPublishedPosts());
 ---
 
-<BaseLayout title="Series | KilPenguin Field Notes" description="연속된 학습 기록" wide>
-  <section class="mx-auto max-w-5xl py-6 sm:py-10">
-    <ArchiveHeader eyebrow="Series" title="연속된 탐구" description="한 번에 끝나지 않는 주제를 순서와 맥락이 이어지는 노트로 묶었습니다." count={sortedSeries.length} countLabel="series" />
-    <div class="mt-6 grid gap-4 sm:grid-cols-2">
-      {sortedSeries.map(([name, info], index) => (
-        <a href={`/series/${encodeURIComponent(name)}/`} class="group flex min-h-40 flex-col justify-between rounded-2xl border border-gray-200 bg-white p-6 hover:border-primary-400 hover:shadow-[0_16px_45px_rgba(37,99,235,0.08)] dark:border-gray-700 dark:bg-gray-800 dark:hover:border-primary-500">
-          <span class="font-mono text-[10px] text-gray-400">SERIES {String(index + 1).padStart(2, '0')}</span>
-          <span class="mt-8"><strong class="block text-lg text-gray-900 group-hover:text-primary-700 dark:text-gray-100 dark:group-hover:text-primary-300">{name}</strong><span class="mt-2 flex justify-between font-mono text-[11px] text-gray-500 dark:text-gray-400"><span>{info.count} notes</span><span>{formatDate(info.latestDate)}</span></span></span>
-        </a>
-      ))}
-    </div>
-  </section>
+<BaseLayout title="Series | KilPenguin Field Notes" description="연속된 학습 기록" toc={await blogToc('series', series.map(({ name, label }) => ({ href: seriesHref(name), label })))}>
+  <header class="page-h">
+    <h1>시리즈</h1>
+    <p>한 번에 끝나지 않는 주제를 순서와 맥락이 이어지는 노트로 묶었습니다.</p>
+  </header>
+  <div class="listing"><SeriesList series={series} /></div>
 </BaseLayout>

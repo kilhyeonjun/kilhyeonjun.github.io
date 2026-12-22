@@ -1,0 +1,981 @@
+/* 이력서 사이트와 블로그가 똑같이 쓰는 테마. 고치면 다른 저장소의 같은 파일과 SiteHeader.astro도 함께 바꾼다.
+   한 저장소에서만 쓰는 모양은 여기에 넣지 않는다. */
+@font-face {
+  font-family: "Wanted KH";
+  src: url(/fonts/wanted-sans.woff2) format("woff2");
+  font-weight: 400 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Mono KH";
+  src: url(/fonts/jetbrains-mono.woff2) format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+/* 색, 글꼴, 간격 */
+:root {
+  --bg: #fff;
+  --panel: #f3f4f6;
+  --node: #fff;
+  --ink: #14171c;
+  --sub: #525965;
+  --line: #dcdfe5;
+  --line2: #a9afba;
+  --acc: #0b49e0;
+  --acc-ink: #0b49e0;
+  --on: #fff;
+  --tint: #e6edff;
+  --hatch: #7d8492;
+  --hatchbg: #e3e6eb;
+  --sans: "Wanted KH", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --mono: "Mono KH", "Wanted KH", ui-monospace, Menlo, monospace;
+  --fs-page: 36px;
+  --fs-case: 30px;
+  --fs-lead: 18px;
+  --fs-body: 16px;
+  --fs-table: 15px;
+  --fs-nav: 14px;
+  --fs-note: 13.5px;
+  --side: 248px;
+  --px: 48px;
+  color-scheme: light;
+}
+/* 종이에는 늘 밝은 색으로 찍는다. */
+@media screen {
+  [data-theme="dark"] {
+    --bg: #121418;
+    --panel: #1a1d23;
+    --node: #23272f;
+    --ink: #eceef2;
+    --sub: #a9b0bc;
+    --line: #2e333c;
+    --line2: #5a6270;
+    --acc: #2f62ee;
+    --acc-ink: #94b3ff;
+    --on: #fff;
+    --tint: #1c2a4f;
+    --hatch: #7b8494;
+    --hatchbg: #2b303a;
+    color-scheme: dark;
+  }
+}
+
+/* 바탕 */
+* {
+  box-sizing: border-box;
+}
+html {
+  scroll-padding-top: 80px;
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 var(--fs-body)/1.7 var(--sans);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  font-synthesis: none;
+}
+h1,
+h2,
+h3,
+h4,
+p,
+ul,
+ol,
+dl,
+dd,
+figure,
+table {
+  margin: 0;
+  padding: 0;
+}
+ul,
+ol {
+  list-style: none;
+}
+h1,
+h2,
+h3,
+h4 {
+  line-height: 1.32;
+  font-weight: 700;
+  text-wrap: balance;
+}
+p,
+li,
+dd {
+  text-wrap: pretty;
+}
+a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--line2);
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+}
+a:hover {
+  color: var(--acc-ink);
+  text-decoration-color: currentColor;
+}
+:focus-visible {
+  outline: 2px solid var(--acc-ink);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+code {
+  font-family: var(--mono);
+  font-variant-ligatures: none;
+}
+:not(pre) > code {
+  font-size: 0.89em;
+  background: var(--panel);
+  border-radius: 3px;
+  padding: 0.12em 0.35em;
+}
+svg {
+  display: block;
+  max-width: 100%;
+}
+del {
+  color: var(--sub);
+  text-decoration-thickness: 2px;
+}
+ins {
+  text-decoration: none;
+}
+.skip {
+  position: absolute;
+  left: -999px;
+}
+.skip:focus {
+  left: 12px;
+  top: 8px;
+  z-index: 20;
+  background: var(--bg);
+  padding: 10px 16px;
+}
+
+/* 머리글 */
+.site {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  height: 56px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+.site a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: none;
+}
+.site .name {
+  width: var(--side);
+  padding-left: 24px;
+  font-weight: 800;
+  font-size: 17px;
+  letter-spacing: -0.01em;
+}
+.site nav {
+  display: flex;
+  gap: 28px;
+  padding-left: var(--px);
+  height: 100%;
+}
+.site nav a {
+  height: 100%;
+  font-weight: 500;
+  color: var(--sub);
+  border-block: 2px solid transparent;
+}
+.site nav a:hover {
+  color: var(--ink);
+}
+.site nav a[aria-current] {
+  color: var(--ink);
+  font-weight: 700;
+  border-bottom-color: var(--ink);
+}
+.theme {
+  margin: 0 18px 0 auto;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  color: var(--sub);
+}
+.theme:hover {
+  color: var(--ink);
+}
+.theme svg {
+  width: 19px;
+  height: 19px;
+}
+
+/* 왼쪽 목차. 1180px부터는 위쪽 접는 목차로 바뀐다. */
+.shell {
+  display: grid;
+  grid-template-columns: var(--side) minmax(0, 1fr);
+}
+main {
+  min-width: 0;
+}
+.side {
+  position: sticky;
+  top: 56px;
+  height: calc(100vh - 56px);
+  overflow-y: auto;
+  border-right: 1px solid var(--line);
+  padding: 22px 0 24px;
+  font-size: var(--fs-nav);
+  line-height: 1.45;
+  scrollbar-width: thin;
+}
+.side section + section {
+  margin-top: 16px;
+}
+.side h2 {
+  font-size: var(--fs-nav);
+}
+.side h2 a {
+  display: block;
+  padding: 5px 20px 5px 24px;
+  text-decoration: none;
+}
+.side li a {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 5px 20px 5px 24px;
+  text-decoration: none;
+  color: var(--sub);
+  position: relative;
+}
+.side li a:hover,
+.side h2 a:hover {
+  color: var(--ink);
+  background: var(--panel);
+}
+.side li a span {
+  font: 500 12px/1.7 var(--mono);
+  white-space: nowrap;
+}
+.side li li a {
+  padding-left: 38px;
+}
+.side a:focus-visible {
+  outline-offset: -2px;
+}
+.side li a[aria-current] {
+  color: var(--ink);
+  font-weight: 700;
+  background: var(--panel);
+}
+.side li a[aria-current]::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: var(--acc);
+}
+.toc-m {
+  display: none;
+}
+
+/* 화면 머리와 발 */
+.page-h {
+  padding: 36px 32px 28px var(--px);
+}
+.page-h h1 {
+  font-size: var(--fs-page);
+  letter-spacing: -0.025em;
+}
+.page-h p {
+  margin-top: 10px;
+  max-width: 46em;
+}
+.foot {
+  border-top: 1px solid var(--line);
+  padding: 40px 32px 56px var(--px);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  align-items: baseline;
+}
+.foot h2 {
+  font-size: 16px;
+  margin-right: 4px;
+}
+.foot a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+/* 문장 | 증거 */
+.case,
+.block {
+  border-top: 1px solid var(--line);
+}
+.pair {
+  display: grid;
+  grid-template-columns: minmax(0, 536fr) minmax(0, 656fr);
+}
+.pr {
+  padding: 40px 40px 44px var(--px);
+}
+.pr > .in > * + * {
+  margin-top: 16px;
+}
+.ev {
+  background: var(--panel);
+  padding: 40px 32px 44px;
+}
+.ev > .in {
+  max-width: 680px;
+}
+.ev > .in > * + * {
+  margin-top: 28px;
+}
+.pr > .in,
+.ev > .in {
+  position: sticky;
+  top: 96px;
+}
+.wrap {
+  padding: 44px 32px 52px var(--px);
+}
+.wrap > * + * {
+  margin-top: 20px;
+}
+.case h2,
+.block > .wrap > h2 {
+  font-size: var(--fs-case);
+  letter-spacing: -0.022em;
+}
+h3 {
+  font-size: var(--fs-lead);
+  letter-spacing: -0.01em;
+}
+.pr h3 {
+  padding-top: 14px;
+}
+.pr > .in > h3:first-child {
+  padding-top: 0;
+}
+.pr > .in > h3 + :not(h2, h3) {
+  margin-top: 8px;
+}
+.ev h3,
+.ev h4 {
+  font-size: 15px;
+  margin-bottom: 12px;
+}
+.lead {
+  font-size: var(--fs-lead);
+  line-height: 1.7;
+}
+.role {
+  color: var(--sub);
+  font-size: 15px;
+}
+.role b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.note {
+  font-size: var(--fs-note);
+  line-height: 1.6;
+  color: var(--sub);
+}
+:is(.pr, .ev, .wrap, .in, .fig, .bars, .cells) * + .note,
+.note + .note {
+  margin-top: 12px;
+}
+.dash li {
+  position: relative;
+  padding-left: 16px;
+}
+.dash li::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 0.78em;
+  width: 7px;
+  height: 1.5px;
+  background: var(--line2);
+}
+.dash li + li {
+  margin-top: 6px;
+}
+
+/* 단추와 단독 링크 */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--ink);
+  color: var(--bg);
+  font-weight: 600;
+  text-decoration: none;
+  font-size: 15px;
+  cursor: pointer;
+}
+.btn:hover {
+  background: var(--acc);
+  color: var(--on);
+}
+.btn.line {
+  background: none;
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--line2);
+}
+.btn.line:hover {
+  background: var(--panel);
+}
+.ta {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+/* 표 */
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: var(--fs-table);
+  line-height: 1.6;
+  text-align: left;
+}
+th,
+td {
+  padding: 12px 16px 12px 0;
+  vertical-align: top;
+  border-top: 1px solid var(--line);
+}
+thead th {
+  border-top: 0;
+  font-size: 14px;
+  color: var(--sub);
+  font-weight: 500;
+  padding-top: 0;
+}
+tr:last-child > * {
+  border-bottom: 1px solid var(--line);
+}
+tbody th {
+  font-weight: 600;
+}
+.ev table {
+  background: var(--node);
+  border: 1px solid var(--line);
+}
+.ev th,
+.ev td {
+  padding: 11px 14px;
+}
+.ev thead th {
+  padding-block: 9px;
+  font-size: 13.5px;
+}
+.ev tbody tr:first-child > * {
+  border-top: 0;
+}
+.ev thead + tbody tr:first-child > * {
+  border-top: 1px solid var(--line);
+}
+.ev tr:last-child > * {
+  border-bottom: 0;
+}
+
+/* 그림: 빗금은 막힌 곳, 파랑은 바꾼 곳이다. 문장과 그림은 같은 번호를 쓴다. */
+.fig svg,
+.wt svg {
+  width: 100%;
+  height: auto;
+  font-family: var(--sans);
+}
+/* 좁아져 그림 글자가 12px보다 작아지기 전에 위아래로 놓는다. */
+.fig {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 264px), 1fr));
+  gap: 20px;
+}
+.fig svg {
+  max-width: 400px;
+}
+.ph {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.45;
+  margin-bottom: 14px;
+}
+.tg {
+  flex: none;
+  font: 600 12.5px/20px var(--sans);
+  width: 22px;
+  text-align: center;
+  border-radius: 3px;
+  background: var(--ink);
+  color: var(--bg);
+}
+.after .tg {
+  background: var(--acc);
+  color: var(--on);
+}
+.co {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--acc);
+  color: var(--on);
+  font: 600 12px/1 var(--sans);
+  margin: 0 2px 0 4px;
+  vertical-align: 2px;
+}
+.ph-n {
+  background: linear-gradient(var(--line2), var(--line2)) 0 100%/100% 1px no-repeat;
+  padding-bottom: 1px;
+  cursor: default;
+}
+.ph-n.hl {
+  background: var(--tint);
+}
+.coo circle {
+  fill: var(--acc);
+  stroke: var(--panel);
+  stroke-width: 3;
+}
+.coo text {
+  fill: var(--on);
+  font-weight: 600;
+}
+svg [data-n] {
+  transition: opacity 0.15s;
+}
+.dimmed svg [data-n]:not(.hl) {
+  opacity: 0.22;
+}
+.nd {
+  fill: var(--node);
+  stroke: var(--line2);
+  stroke-width: 1.25;
+}
+.nd.blk {
+  fill: var(--hatchbg);
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+.nd.chg {
+  fill: var(--acc);
+  stroke: var(--acc);
+}
+.nd.chg-l {
+  stroke: var(--acc);
+}
+.hatch {
+  fill: url(#hx);
+}
+.hxl {
+  stroke: var(--hatch);
+  stroke-width: 1.6;
+}
+.pl {
+  fill: var(--node);
+}
+.nt {
+  fill: var(--ink);
+  font-weight: 500;
+}
+.nt.b,
+.nt.blk {
+  font-weight: 700;
+}
+.nt.chg {
+  fill: var(--on);
+  font-weight: 600;
+}
+text.mut {
+  fill: var(--sub);
+}
+text.on {
+  fill: var(--acc-ink);
+  font-weight: 600;
+}
+text.ax {
+  fill: var(--ink);
+  font-weight: 700;
+}
+text.num {
+  font-family: var(--mono);
+}
+.ed {
+  fill: none;
+  stroke: var(--sub);
+  stroke-width: 1.5;
+}
+.ed.on {
+  stroke: var(--acc-ink);
+  stroke-width: 1.75;
+}
+.hd,
+.pk {
+  fill: var(--sub);
+}
+.pk {
+  fill: var(--ink);
+}
+.hd.on,
+.pk.on {
+  fill: var(--acc-ink);
+}
+.cutl {
+  stroke-dasharray: 3 3;
+}
+.xb {
+  fill: var(--ink);
+}
+.xx {
+  stroke: var(--bg);
+  stroke-width: 2;
+  fill: none;
+}
+.grp {
+  fill: var(--tint);
+  stroke: var(--acc);
+}
+.dv {
+  stroke: var(--line2);
+  stroke-dasharray: 2 4;
+  fill: none;
+}
+.life {
+  stroke: var(--line2);
+  stroke-dasharray: 3 4;
+}
+.bgp {
+  fill: var(--panel);
+}
+.dim {
+  fill: none;
+  stroke: var(--acc-ink);
+  stroke-width: 1.75;
+}
+.axl {
+  stroke: var(--sub);
+  stroke-width: 1.5;
+  fill: none;
+}
+.axl.t {
+  stroke: var(--line2);
+  stroke-width: 1;
+}
+.dot0 {
+  fill: var(--bg);
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+.dot1 {
+  fill: var(--acc);
+}
+.wt {
+  container-type: inline-size;
+}
+.wt .t {
+  display: none;
+  max-width: 400px;
+}
+@container (max-width: 580px) {
+  .wt .w {
+    display: none;
+  }
+  .wt .t {
+    display: block;
+  }
+}
+.bars li {
+  display: grid;
+  grid-template-columns: 152px minmax(0, 1fr) 72px;
+  gap: 12px;
+  align-items: center;
+  font-size: 14.5px;
+  line-height: 1.4;
+}
+.bars li + li {
+  margin-top: 8px;
+}
+.bars li > i {
+  position: relative;
+  height: 22px;
+  background: linear-gradient(var(--line), var(--line)) 0 100%/100% 1px no-repeat;
+}
+.bars u {
+  display: block;
+  height: 100%;
+  min-width: 2px;
+  background: var(--line2);
+}
+.bars .pre u,
+.cells i {
+  background: repeating-linear-gradient(135deg, var(--hatch) 0 1.6px, var(--hatchbg) 1.6px 6px);
+  outline: 1.25px solid var(--ink);
+  outline-offset: -1.25px;
+}
+.bars .post u {
+  background: var(--acc);
+}
+.bars s {
+  position: absolute;
+  top: -6px;
+  bottom: -6px;
+  width: 2px;
+  background: var(--ink);
+}
+.bars li > b {
+  font: 600 14px/1.4 var(--mono);
+  white-space: nowrap;
+}
+.bars .post b {
+  color: var(--acc-ink);
+}
+
+@media (min-width: 1700px) {
+  :root {
+    --side: 272px;
+    --px: 64px;
+  }
+  .pair {
+    grid-template-columns: 600px minmax(0, 1fr);
+  }
+  .wrap {
+    max-width: 1420px;
+  }
+}
+@media (max-width: 1180px) {
+  :root {
+    --side: 0px;
+    --px: 32px;
+  }
+  html {
+    scroll-padding-top: 120px;
+  }
+  .side {
+    display: none;
+  }
+  .shell {
+    display: block;
+  }
+  .site .name {
+    width: auto;
+    padding-left: var(--px);
+  }
+  .pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pr {
+    padding-right: 32px;
+    padding-bottom: 28px;
+  }
+  .ev {
+    padding: 28px 32px 36px;
+  }
+  .pr > .in,
+  .ev > .in {
+    position: static;
+  }
+  .toc-m {
+    display: block;
+    position: sticky;
+    top: 56px;
+    z-index: 9;
+    background: var(--bg);
+    border-bottom: 1px solid var(--line);
+    font-size: 15px;
+  }
+  .toc-m summary {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 var(--px);
+    cursor: pointer;
+    list-style: none;
+    color: var(--sub);
+  }
+  .toc-m summary::-webkit-details-marker {
+    display: none;
+  }
+  .toc-m summary b {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .toc-m summary::after {
+    content: "";
+    margin-left: auto;
+    width: 8px;
+    height: 8px;
+    border: solid var(--ink);
+    border-width: 0 1.75px 1.75px 0;
+    transform: rotate(45deg) translate(-2px, -2px);
+  }
+  .toc-m :focus-visible {
+    outline-offset: -2px;
+  }
+  .toc-m nav {
+    max-height: 65vh;
+    overflow: auto;
+    padding: 6px 0 16px;
+  }
+  .toc-m h2 {
+    font-size: 15px;
+    padding-top: 8px;
+  }
+  .toc-m a {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 var(--px);
+    text-decoration: none;
+  }
+  .toc-m li a {
+    color: var(--sub);
+  }
+  .toc-m li li a {
+    padding-left: calc(var(--px) + 16px);
+  }
+  .toc-m a span {
+    font: 13px var(--mono);
+  }
+  .toc-m li a[aria-current] {
+    color: var(--ink);
+    font-weight: 700;
+    box-shadow: inset 3px 0 var(--acc);
+  }
+}
+@media (max-width: 760px) {
+  :root {
+    --px: 20px;
+    --fs-page: 30px;
+    --fs-case: 25px;
+  }
+  .site {
+    height: 52px;
+  }
+  .site .name {
+    font-size: 16px;
+  }
+  .site nav {
+    margin-left: auto;
+    gap: 14px;
+    padding-left: 0;
+  }
+  .site nav a {
+    font-size: 15px;
+    min-width: 44px;
+    flex: none;
+    justify-content: center;
+  }
+  .theme {
+    margin: 0 6px 0 2px;
+  }
+  .toc-m {
+    top: 52px;
+  }
+  .page-h {
+    padding-right: 20px;
+  }
+  .pr {
+    padding: 32px 20px 24px;
+  }
+  .ev {
+    padding: 24px 20px 28px;
+  }
+  .wrap {
+    padding: 36px 20px 40px;
+  }
+  .fig {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+  .fig svg {
+    max-width: 340px;
+    margin: 0 auto;
+  }
+  .bars li {
+    grid-template-columns: 1fr auto;
+    gap: 2px 12px;
+  }
+  .bars li > i {
+    grid-column: 1/-1;
+    grid-row: 2;
+    height: 20px;
+  }
+  .bars li + li {
+    margin-top: 12px;
+  }
+  .foot {
+    padding: 32px 20px 48px;
+    gap: 0 22px;
+  }
+  .foot h2,
+  .foot .em {
+    width: 100%;
+  }
+  .foot a {
+    min-width: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
+@media print {
+  .site,
+  .side,
+  .toc-m,
+  .skip {
+    display: none !important;
+  }
+  .shell,
+  .pair {
+    display: block;
+  }
+  .ev {
+    background: none;
+  }
+  .pr,
+  .ev,
+  .wrap {
+    padding: 12px 0;
+  }
+  .pr > .in,
+  .ev > .in {
+    position: static;
+  }
+}

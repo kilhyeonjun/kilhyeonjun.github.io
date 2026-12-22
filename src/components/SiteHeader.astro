@@ -1,0 +1,175 @@
+---
+// 이력서 사이트와 블로그가 똑같이 쓰는 머리글과 목차. 고치면 다른 저장소의 같은 파일과 src/styles/theme.css도 함께 바꾼다.
+// 본문은 <main id="main">으로 감싸 이 안에 넣는다. 화면 밝기 선택과 그림의 빗금 무늬도 여기 있다.
+type Site = 'resume' | 'portfolio' | 'blog';
+export interface TocItem {
+  /** 같은 화면이면 #이름, 다른 화면이면 절대 주소 */
+  href: string;
+  label: string;
+  /** 오른쪽에 작게 붙는 수 */
+  note?: string | number;
+  items?: TocItem[];
+}
+interface Props {
+  current?: Site;
+  /** 이 저장소가 내용을 아는 구역만 넘긴다. 나머지는 아래 기본 목차가 나온다. */
+  toc?: Partial<Record<Site, TocItem[]>>;
+}
+const { current, toc = {} } = Astro.props;
+
+const career = 'https://career.kilpenguin.com/';
+const blog = 'https://blog.kilpenguin.com/';
+const sites: { id: Site; label: string; href: string; items: TocItem[] }[] = [
+  {
+    id: 'resume',
+    label: '이력서',
+    href: career,
+    items: [
+      { href: '#top', label: '세 사례 비교' },
+      { href: '#chat', label: '채팅 저장' },
+      { href: '#agg', label: '과거 집계' },
+      { href: '#sheet', label: '동시 편집' },
+      { href: '#lead', label: '배포 절차' },
+      { href: '#career', label: '경력' },
+      { href: '#skills', label: '기술과 학력' },
+      { href: '#pub', label: '공개 활동' },
+    ],
+  },
+  {
+    id: 'portfolio',
+    label: '포트폴리오',
+    href: `${career}portfolio/`,
+    items: [
+      { href: '#top', label: '전체 표' },
+      { href: '#cases', label: '대표 사례' },
+      { href: '#company', label: '회사에서 한 일' },
+      { href: '#others', label: '그 밖의 작업' },
+    ],
+  },
+  {
+    id: 'blog',
+    label: '블로그',
+    href: blog,
+    items: [
+      { href: '#top', label: '겪고 고친 글' },
+      { href: '#series', label: '시리즈' },
+      { href: '#list', label: '전체 글' },
+      { href: '#about', label: '소개' },
+    ],
+  },
+];
+
+// 넘겨받은 #이름은 지금 화면, 기본 목차의 #이름은 그 사이트의 첫 화면을 가리킨다.
+const here = new URL(Astro.url.pathname, Astro.site);
+const link = (href: string, base: string | URL) => {
+  const url = new URL(href, base);
+  return url.origin === here.origin ? url.pathname + url.search + url.hash : url.href;
+};
+const resolve = (items: TocItem[], base: string): TocItem[] =>
+  items.map((item) => ({ ...item, href: link(item.href, base), items: item.items && resolve(item.items, base) }));
+const menu = sites.map((site) => ({
+  ...site,
+  href: link(site.href, here),
+  items: resolve(toc[site.id] ?? site.items, toc[site.id] && site.id === current ? here.href : site.href),
+}));
+const isHere = (href: string) => (href === here.pathname ? 'page' : undefined);
+---
+
+<script is:inline>
+  // 그리기 전에 정해야 밝은 화면이 번쩍이지 않는다. 두 도메인이 선택을 함께 쓰도록 쿠키에 둔다.
+  document.documentElement.dataset.theme = /(?:^|; )theme=dark/.test(document.cookie) ? 'dark' : 'light';
+</script>
+<a class="skip" href="#main">본문 바로가기</a>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <pattern id="hx" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path class="hxl" d="M0 0V6"></path></pattern>
+  </defs>
+</svg>
+<header class="site">
+  <a class="name" href={menu[0].href}>길현준</a>
+  <nav aria-label="사이트">
+    {menu.map((site) => <a href={site.href} aria-current={isHere(site.href) ?? (site.id === current ? 'true' : undefined)}>{site.label}</a>)}
+  </nav>
+  <button type="button" class="theme" aria-label="어두운 화면으로 바꾸기">
+    <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="10" r="7.2"></circle><path d="M10 2.8a7.2 7.2 0 0 1 0 14.4Z" fill="currentColor"></path></svg>
+  </button>
+</header>
+<div class="shell">
+  {['side', 'toc-m'].map((place) => {
+    const list = menu.map((site) => (
+      <section>
+        <h2><a href={site.href}>{site.label}</a></h2>
+        <ul>
+          {site.items.map((item) => (
+            <li>
+              <a href={item.href} aria-current={isHere(item.href)}>{item.label}{item.note !== undefined && <span>{item.note}</span>}</a>
+              {item.items && <ul>{item.items.map((sub) => <li><a href={sub.href} aria-current={isHere(sub.href)}>{sub.label}</a></li>)}</ul>}
+            </li>
+          ))}
+        </ul>
+      </section>
+    ));
+    return place === 'side'
+      ? <aside class="side"><nav aria-label="전체 목차">{list}</nav></aside>
+      : <details class="toc-m"><summary>목차 <b>{menu.find((site) => site.id === current)?.label}</b></summary><nav aria-label="전체 목차, 좁은 화면">{list}</nav></details>;
+  })}
+  <slot />
+</div>
+
+<script>
+  const root = document.documentElement;
+  const button = document.querySelector<HTMLButtonElement>('.theme')!;
+  const name = () => button.setAttribute('aria-label', root.dataset.theme === 'dark' ? '밝은 화면으로 바꾸기' : '어두운 화면으로 바꾸기');
+  button.addEventListener('click', () => {
+    root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    const domain = location.hostname.endsWith('.kilpenguin.com') ? '; domain=kilpenguin.com' : '';
+    document.cookie = `theme=${root.dataset.theme}; path=/; max-age=31536000; samesite=lax${domain}`;
+    name();
+  });
+  name();
+
+  // 목차에서 지금 읽는 구역을 표시한다.
+  const side = document.querySelector<HTMLElement>('.side')!;
+  const small = document.querySelector<HTMLDetailsElement>('.toc-m')!;
+  const spots = new Map<Element, { label: string; links: HTMLAnchorElement[] }>();
+  for (const link of document.querySelectorAll<HTMLAnchorElement>('.side li a, .toc-m li a')) {
+    if (!link.hash || link.origin + link.pathname !== location.origin + location.pathname) continue;
+    const section = document.getElementById(decodeURIComponent(link.hash.slice(1)));
+    if (!section) continue;
+    const spot = spots.get(section) ?? { label: link.firstChild!.textContent!, links: [] };
+    spot.links.push(link);
+    spots.set(section, spot);
+  }
+  let last: Element | undefined;
+  function mark() {
+    const sections = [...spots.keys()];
+    let now = sections[0];
+    for (const section of sections) if (section.getBoundingClientRect().top < innerHeight * 0.35) now = section;
+    if (innerHeight + scrollY >= root.scrollHeight - 4) now = sections[sections.length - 1];
+    if (now === last) return;
+    last = now;
+    for (const [section, { links }] of spots) {
+      for (const link of links) {
+        if (section === now) link.setAttribute('aria-current', 'location');
+        else link.removeAttribute('aria-current');
+      }
+    }
+    const { label, links } = spots.get(now)!;
+    small.querySelector('summary b')!.textContent = label;
+    const box = links[0].getBoundingClientRect();
+    if (side.offsetParent && (box.bottom > innerHeight - 8 || box.top < 64)) side.scrollTop += box.top - innerHeight / 2;
+  }
+  if (spots.size) {
+    addEventListener('scroll', mark, { passive: true });
+    addEventListener('resize', mark);
+    mark();
+  }
+  small.addEventListener('click', (event) => {
+    if ((event.target as Element).closest('a')) small.open = false;
+  });
+  small.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || !small.open) return;
+    small.open = false;
+    small.querySelector('summary')!.focus();
+  });
+</script>

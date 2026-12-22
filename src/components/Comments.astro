@@ -1,16 +1,13 @@
----
----
-
-<section class="not-prose mt-12 border-t border-gray-200 pt-8 dark:border-gray-700" id="comments">
-  <p class="font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-primary-700 dark:text-primary-300">Discussion</p>
-  <h2 class="mb-6 mt-2 text-xl font-bold tracking-tight text-gray-900 dark:text-gray-100">댓글로 이어가기</h2>
-  <div id="giscus-container"></div>
+<section class="block" id="comments" data-pagefind-ignore>
+  <div class="wrap">
+    <h2>댓글로 이어가기</h2>
+    <div id="giscus-container"></div>
+  </div>
 </section>
 
 <script>
   function getGiscusTheme(): string {
-    const isDark = document.documentElement.classList.contains('dark');
-    return isDark ? 'dark' : 'light';
+    return document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
   }
 
   function setGiscusTheme(theme: string) {
@@ -26,15 +23,6 @@
   function loadGiscus() {
     const container = document.getElementById('giscus-container');
     if (!container) return;
-
-    const existingScript = container.querySelector('script[src="https://giscus.app/client.js"]');
-    if (existingScript) existingScript.remove();
-
-    const existingIframe = container.querySelector('iframe.giscus-frame');
-    if (existingIframe) existingIframe.remove();
-
-    const existingWidget = container.querySelector('.giscus');
-    if (existingWidget) existingWidget.remove();
 
     const script = document.createElement('script');
     script.src = 'https://giscus.app/client.js';
@@ -55,29 +43,12 @@
     container.appendChild(script);
   }
 
-  document.addEventListener('astro:page-load', () => {
-    loadGiscus();
-
-    const observer = new MutationObserver(() => {
-      setGiscusTheme(getGiscusTheme());
-    });
-
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['class'],
-    });
-
-    const handleGiscusMessage = (event: MessageEvent) => {
-      if (event.origin !== 'https://giscus.app') return;
-      if (typeof event.data !== 'object' || !event.data.giscus) return;
-      setGiscusTheme(getGiscusTheme());
-    };
-
-    window.addEventListener('message', handleGiscusMessage);
-
-    document.addEventListener('astro:before-swap', () => {
-      observer.disconnect();
-      window.removeEventListener('message', handleGiscusMessage);
-    }, { once: true });
+  loadGiscus();
+  new MutationObserver(() => setGiscusTheme(getGiscusTheme())).observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['data-theme'],
+  });
+  window.addEventListener('message', (event) => {
+    if (event.origin === 'https://giscus.app' && event.data?.giscus) setGiscusTheme(getGiscusTheme());
   });
 </script>

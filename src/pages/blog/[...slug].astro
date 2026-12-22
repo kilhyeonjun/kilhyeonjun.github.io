@@ -1,16 +1,16 @@
 ---
 import { render } from 'astro:content';
 import BlogPostLayout from '../../layouts/BlogPostLayout.astro';
-import TOC from '../../components/TOC.astro';
 import PostNavigation from '../../components/PostNavigation.astro';
 import Comments from '../../components/Comments.astro';
-import { getReadingTime, getPublishedPosts } from '../../lib/utils';
+import { blogToc } from '../../lib/blog-toc';
+import { kindOf } from '../../lib/post-kinds';
+import { seriesHref, seriesLabel } from '../../lib/series';
+import { getPublishedPosts, getReadingTime, sortPostsByDate } from '../../lib/utils';
 
 export async function getStaticPaths() {
   const posts = await getPublishedPosts();
-  const sortedPosts = [...posts].sort(
-    (a, b) => a.data.publishDate.valueOf() - b.data.publishDate.valueOf()
-  );
+  const sortedPosts = sortPostsByDate(posts).reverse();
 
   return sortedPosts.map((post, index) => {
     const prevPost = index > 0 ? sortedPosts[index - 1] : null;
@@ -30,22 +30,23 @@ export async function getStaticPaths() {
 const { post, prevPost, nextPost } = Astro.props;
 const { Content, headings } = await render(post);
 const readingTime = getReadingTime(post.body ?? '');
+const kind = kindOf(post);
+const { series } = post.data;
+const seriesPosts = series ? (await getPublishedPosts()).filter((other) => other.data.series?.name === series.name) : [];
+
+// 큰 제목이 세 개가 안 되는 글은 그 아래 제목까지 목차에 넣는다.
+const chapters = headings.filter(({ depth }) => depth === 2);
+const listed = chapters.length >= 3 ? chapters : headings.filter(({ depth }) => depth === 2 || depth === 3);
+const toc = await blogToc(kind === 'solve' ? 'solve' : series ? 'series' : 'list', listed.map(({ slug, text }) => ({ href: `#${slug}`, label: text })));
 ---
 
-<BlogPostLayout
-  title={post.data.title}
-  description={post.data.description}
-  publishDate={post.data.publishDate}
-  updatedDate={post.data.updatedDate}
-  category={post.data.category}
-  tags={post.data.tags}
-  readingTime={readingTime}
-  slug={post.id}
->
-  <TOC headings={headings} slot="toc" />
+<BlogPostLayout {...post.data} kind={kind} toc={toc} readingTime={readingTime} slug={post.id}>
   <Content />
-  <Fragment slot="after-content">
-    <PostNavigation prevPost={prevPost} nextPost={nextPost} />
-    <Comments />
-  </Fragment>
+  <PostNavigation
+    slot="next"
+    prevPost={prevPost}
+    nextPost={nextPost}
+    series={series && { href: seriesHref(series.name), label: seriesLabel(series.name), count: seriesPosts.length }}
+  />
+  <Comments slot="comments" />
 </BlogPostLayout>
