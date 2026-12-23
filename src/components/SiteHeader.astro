@@ -86,8 +86,8 @@ const now = menu.find((site) => site.id === current);
 ---
 
 <script is:inline>
-  // 그리기 전에 정해야 밝은 화면이 번쩍이지 않는다. 두 도메인이 선택을 함께 쓰도록 쿠키에 둔다.
-  document.documentElement.dataset.theme = /(?:^|; )theme=dark/.test(document.cookie) ? 'dark' : 'light';
+  // 그리기 전에 정해야 밝은 화면이 번쩍이지 않는다. 두 도메인이 선택을 함께 쓰도록 쿠키에 둔다. 고른 적이 없으면 기기 설정을 따른다.
+  document.documentElement.dataset.theme = document.cookie.match(/(?:^|; )theme=(dark|light)/)?.[1] ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
 </script>
 <a class="skip" href="#main">본문 바로가기</a>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -134,6 +134,11 @@ const now = menu.find((site) => site.id === current);
     root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
     const domain = location.hostname.endsWith('.kilpenguin.com') ? '; domain=kilpenguin.com' : '';
     document.cookie = `theme=${root.dataset.theme}; path=/; max-age=31536000; samesite=lax${domain}`;
+    name();
+  });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (event) => {
+    if (/(?:^|; )theme=/.test(document.cookie)) return;
+    root.dataset.theme = event.matches ? 'dark' : 'light';
     name();
   });
   name();

@@ -86,22 +86,33 @@ export class PostFinder extends HTMLElement {
       return pagefind;
     });
     const hits: Awaited<ReturnType<PagefindResult['data']>>[] = [];
-    try {
-      const search = await (await this.#pagefind).debouncedSearch(query);
-      if (!search || run !== this.#run) return;
-      for (let at = 0; at < search.results.length && hits.length < BODY_HITS; at += 16) {
-        const batch = await Promise.all(search.results.slice(at, at + 16).map((result) => result.data()));
-        if (run !== this.#run) return;
+    let results: PagefindResult[];
+    let at = 0;
+    // 다음 묶음이 더 있는지 알 수 있게 보여 줄 것보다 하나 더 찾는다.
+    const load = async () => {
+      while (at < results.length && hits.length <= BODY_HITS) {
+        const batch = await Promise.all(results.slice(at, at + 16).map((result) => result.data()));
+        at += 16;
         // Why: Pagefind는 맞는 말이 없으면 앞부분만 비슷한 글도 돌려준다.
         hits.push(...batch.filter((hit) => candidates.has(new URL(hit.url, location.href).pathname) && words.every((word) => hit.content.toLowerCase().includes(word))));
       }
-    } catch (error) {
+    };
+    const failed = (error: unknown) => {
       this.#pagefind = undefined;
       if (run === this.#run) count.textContent = `${listEmpty ? '제목과 설명에는 없습니다.' : count.textContent} 본문 찾기를 불러오지 못했습니다.`;
       console.warn('본문 찾기를 불러오지 못했습니다', error);
+    };
+    try {
+      const search = await (await this.#pagefind).debouncedSearch(query);
+      if (!search || run !== this.#run) return;
+      results = search.results;
+      await load();
+    } catch (error) {
+      failed(error);
       return;
     }
-    const items = hits.slice(0, BODY_HITS).map((hit) => {
+    if (run !== this.#run) return;
+    const rows = () => hits.splice(0, BODY_HITS).map((hit) => {
       const best = hit.sub_results[0] ?? hit;
       const item = document.createElement('li');
       const link = document.createElement('a');
@@ -113,8 +124,28 @@ export class PostFinder extends HTMLElement {
       item.append(link, excerpt);
       return item;
     });
-    section.querySelector('ol')!.replaceChildren(...items);
+    const list = section.querySelector('ol')!;
+    const more = section.querySelector('button')!;
+    const items = rows();
+    list.replaceChildren(...items);
     section.hidden = items.length === 0;
+    more.hidden = hits.length === 0;
+    more.onclick = async () => {
+      more.disabled = true;
+      try {
+        await load();
+      } catch (error) {
+        failed(error);
+        return;
+      } finally {
+        more.disabled = false;
+      }
+      if (run !== this.#run) return;
+      const next = rows();
+      list.append(...next);
+      more.hidden = hits.length === 0;
+      next[0].querySelector('a')!.focus();
+    };
     if (listEmpty) count.textContent = items.length ? '제목과 설명에는 없고, 본문에 나오는 글이 있습니다.' : NONE;
   }
 }
