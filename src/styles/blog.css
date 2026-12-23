@@ -317,6 +317,16 @@
 .body-hits {
   margin-top: 36px;
 }
+.body-hits button {
+  min-height: 44px;
+  margin-top: 12px;
+  border: 1px solid var(--line2);
+  background: var(--bg);
+  padding: 0 14px;
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: 500;
+}
 .body-hits li {
   border-top: 1px solid var(--line);
   padding: 10px 0 12px;
